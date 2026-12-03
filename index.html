@@ -103,8 +103,10 @@ a.dl{display:inline-block;margin-top:7px;background:var(--g);color:#fff;text-dec
 <div class="bar">
 <textarea id="input" placeholder="Chiedimi qualsiasi cosa: ricerca, codice, PDF, volantino, progetto, analisi..."></textarea>
 <div class="row" style="margin-top:8px">
+<button id="btnToolSelector" type="button" class="secondary">Trova strumento</button>
 <button id="btnSend" class="primary" type="button">Invia</button>
 <span class="small">Shift+Enter = nuova riga</span>
+<div id="toolResult" role="status"></div>
 </div>
 </div>
 </main>
@@ -145,6 +147,37 @@ async function api(action,data={},options={}){
    throw new Error(`HTTP ${r.status}: ${msg}`);
  }
  return j;
+}
+function selectTool(task){
+ const words=task.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ if(/\b(confront\w*|estrai|ocr|riassum\w*)\b/.test(words)&&/\b(pdf|document\w*|preventiv\w*)\b/.test(words))
+   return {label:'Catalogo: lettura e confronto documenti',note:'Verifica che lo strumento legga entrambi i documenti e riporti la pagina di ogni differenza.'};
+ if(/\b(studia\w*|ripass\w*|quiz|compiti|flashcard)\b/.test(words))
+   return {label:'Catalogo: studio e ripasso',note:'Cerca uno strumento che spieghi i passaggi e generi domande dal materiale fornito.'};
+ if(/\b(pdf|document\w*|preventiv\w*|csv)\b/.test(words))
+   return {label:'Catalogo: elaborazione di file',note:'Verifica il formato supportato e se i file restano sul dispositivo.'};
+ if(/\b(cerca|ricerca|fonti|verifica)\b/.test(words))
+   return {label:'Ricerca e memoria web',button:'btnWebLearn'};
+ if(/\b(volantin\w*|grafica|locandin\w*)\b/.test(words))
+   return {label:'Graphics Studio',button:'btnGraphicsStudio'};
+ return {label:'Catalogo: cerca per attività',note:'Verifica costo, limiti gratuiti e trattamento dei file prima di scegliere.'};
+}
+function openToolSelector(){
+ const task=$('input').value.trim();
+ if(!task){$('toolResult').textContent='Scrivi prima cosa vuoi fare.';$('input').focus();return;}
+ const route=selectTool(task), result=$('toolResult');
+ result.replaceChildren();
+ const description=document.createElement('span');
+ description.textContent=route.label+' — '+(route.button?'Funzione presente nell’assistente.':'Strumento esterno da valutare. '+route.note)+' ';
+ result.append(description);
+ const target=route.button&&$(route.button);
+ if(target){
+  const button=document.createElement('button');button.type='button';button.textContent='Apri funzione';
+  button.onclick=()=>target.click();result.append(button);
+ }else{
+  const link=document.createElement('a');link.textContent='Apri il catalogo';link.href='https://theresanaiforthat.com/';link.target='_blank';link.rel='noopener noreferrer';
+  result.append(link);
+ }
 }
 function add(role,text,id=null){
  const d=document.createElement('div');d.className='msg '+role;d.textContent=text;chat.appendChild(d);
@@ -1660,6 +1693,7 @@ function bindUI(){
   safeBind('btnLogout','click',logout);
   safeBind('btnAttach','click',()=>{$('file').click()});
   safeBind('clearFiles','click',clearAttached);
+  safeBind('btnToolSelector','click',openToolSelector);
   safeBind('btnSend','click',sendMsg);
 
   safeBind('project','change',async ()=>{
