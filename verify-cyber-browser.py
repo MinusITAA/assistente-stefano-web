@@ -15,6 +15,20 @@ with sync_playwright() as pw:
         route.abort()
     p.route('**/*', local)
     p.goto('http://127.0.0.1:8809/index.html')
+    # Test isolato con password fittizia e backend simulato.
+    p.evaluate("localStorage.setItem('assistente_pw','precedente')")
+    p.reload()
+    assert p.is_visible('#login')
+    assert p.evaluate("localStorage.getItem('assistente_pw')") is None
+    p.evaluate("()=>{api=async()=>({messages:[],projects:[]})}")
+    p.fill('#pw','solo-test')
+    p.click('#btnLogin')
+    p.wait_for_selector('#app:visible')
+    assert p.input_value('#pw')==''
+    assert p.evaluate("localStorage.getItem('assistente_pw')") is None
+    p.reload()
+    assert p.is_visible('#login')
+    assert p.is_hidden('#app')
     p.evaluate("()=>{document.querySelector('#app').classList.remove('hidden');document.querySelector('#login').remove();window.calls=[];api=async(a,d)=>{calls.push(d);return {answer:'Prova AI'}};executorSession={};localExecutor=async(a,d)=>{calls.push(d);return {result:{content:'eval(text)',sha256:'HASH'}}}}".replace('HASH', hashlib.sha256(b'eval(text)').hexdigest()))
     for width in [1280, 320, 390]:
         p.set_viewport_size({'width':width, 'height':820})

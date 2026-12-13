@@ -79,7 +79,8 @@ input,textarea,select{background:var(--p);color:var(--t);border:1px solid var(--
 </head>
 <body>
 <div id="login" class="login">
-<h2>Assistente Stefano</h2><input id="pw" type="password" placeholder="Password">
+<h2>Assistente Stefano</h2><input id="pw" type="password" autocomplete="current-password" placeholder="Password">
+<p class="small">La password resta in memoria fino al ricaricamento o all’uscita. Su un PC condiviso premi Esci dopo l’uso.</p>
 <button id="btnLogin" class="primary" type="button">Entra</button><div id="loginErr" class="small"></div>
 </div>
 
@@ -213,7 +214,8 @@ input,textarea,select{background:var(--p);color:var(--t);border:1px solid var(--
 <script src="learning-memory-ui.js?v=20261105.1"></script>
 <script>
 const endpoint="https://tljicllyygtjhdrrcwcl.supabase.co/functions/v1/assistente-stefano";
-let password=localStorage.getItem('assistente_pw')||'',attached=[],lastAssistantId=null,activeProjectId=localStorage.getItem('assistente_project')||'';
+localStorage.removeItem('assistente_pw');
+let password='',attached=[],lastAssistantId=null,activeProjectId=localStorage.getItem('assistente_project')||'';
 const $=id=>document.getElementById(id), chat=$('chat');
 
 async function api(action,data={},options={}){
@@ -1030,9 +1032,24 @@ with contextlib.redirect_stdout(_stdout), contextlib.redirect_stderr(_stderr):
 }
 window.addEventListener('message',e=>{if(e.data?.kind==='sandbox')showSandbox(e.data.text)});
 async function login(){
+ if($('btnLogin').disabled)return;
+ $('btnLogin').disabled=true;
+ $('loginErr').textContent='';
  password=$('pw').value;
- try{await api('history');localStorage.setItem('assistente_pw',password);$('login').classList.add('hidden');$('app').classList.remove('hidden');await Promise.all([load(),loadProjects()])}
- catch(e){$('loginErr').textContent='Password errata o server non raggiungibile.'}
+ try{
+  await api('history');
+ }catch{
+  password='';
+  $('loginErr').textContent='Password errata o server non raggiungibile.';
+  return;
+ }finally{
+  $('pw').value='';
+  $('btnLogin').disabled=false;
+ }
+ $('login').classList.add('hidden');
+ $('app').classList.remove('hidden');
+ try{await Promise.all([load(),loadProjects()]);}
+ catch{setStatus('Accesso riuscito. Caricamento di chat o progetti incompleto.',true);}
 }
 async function load(){
  const j=await api('history');chat.innerHTML='';j.messages.forEach(x=>add(x.role,x.content,x.role==='assistant'?x.id:null));
@@ -1724,7 +1741,7 @@ async function showImprovements(){
  alert(j.proposals.length?j.proposals.map(p=>`• ${p.title}\n${p.description}`).join('\n\n---\n\n'):'Nessuna proposta di miglioramento.')
 }
 async function clearChat(){if(confirm('Cancellare la conversazione?')){await api('clear');await load()}}
-function logout(){localStorage.removeItem('assistente_pw');location.reload()}
+function logout(){password='';location.reload()}
 
 function setStatus(msg, isError=false){
   const el=$('uiStatus');
@@ -1807,13 +1824,9 @@ function bindUI(){
   setStatus('Pronto a rispondere.');
 }
 
-document.addEventListener('DOMContentLoaded', async ()=>{
-  bindUI();
-  if(password){
-    $('pw').value=password;
-    try{ await login(); }
-    catch(err){ console.error(err); setStatus('Accesso automatico non riuscito.',true); }
-  }
+document.addEventListener('DOMContentLoaded',()=>bindUI());
+window.addEventListener('pageshow',event=>{
+ if(event.persisted && password)logout();
 });
 </script>
 </body></html>
