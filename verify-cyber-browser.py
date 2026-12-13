@@ -125,12 +125,15 @@ with sync_playwright() as pw:
     p.evaluate("""()=>{executorSession={pcCheck:true,expires:Date.now()+60000};
       localExecutor=async(route,body)=>{
        calls.push([route,body]);
-       return {result:{schema:'stefano-pc-1',at:'2026-01-01T10:00:00Z',realtime:true,signatureDays:2,firewall:3,critical:0,errors:1}};
+       return {result:{schema:'stefano-pc-1',at:'2026-01-01T10:00:00Z',realtime:false,signatureDays:65535,firewall:3,critical:0,errors:13,products:[{name:"Avira",active:true,stale:false}],groups:[{source:"disk",id:7,level:2,count:13}]}};
       }}""")
     p.check('#directConsent')
     p.click('#directPC')
     p.wait_for_selector('#report:visible')
     assert 'Esecutore locale abbinato' in p.inner_text('#report')
+    assert 'Avira · Segnalato attivo' in p.inner_text('#report')
+    assert 'ID 7 · 13 volte' in p.inner_text('#report')
+    assert '65535' not in p.inner_text('#report')
     assert p.evaluate('calls.at(-1)')==['/pc-check',{'authorized':True}]
     tab(7)
     assert not p.is_checked('#directConsent')

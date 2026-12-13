@@ -34,3 +34,11 @@ Fonti implementative: https://playwright.dev/docs/api/class-browsercontext e htt
 ## Controllo PC 0.1.5
 
 Dopo l’abbinamento, il pulsante Analizza il mio PC usa un endpoint separato /pc-check, escluso dalle azioni del modello. Ogni verifica richiede la conferma SI nel terminale entro 45 secondi. Il processo locale usa comandi fissi di Windows PowerShell per leggere Defender, profili firewall e conteggi del registro Sistema. Non carica il vecchio script .ps1, non modifica criteri e non richiede privilegi aggiuntivi. Se le regole del PC impediscono la lettura, lasciale attive. I dati mancanti sono indicati nel rapporto. Nessun JSON da trasferire, nessun invio al servizio AI.
+
+## Controllo PC 0.1.6
+
+Per aggiornare, chiudi l’esecutore precedente e usa il nuovo ZIP in una cartella privata separata. Il sito continua a leggere i riepiloghi 0.1.5, privi dei dettagli sugli altri antivirus e sugli eventi.
+
+Il controllo legge fino a 12 antivirus registrati nel Centro sicurezza di Windows. Lo stato è una stima basata su SecurityCenter2 e può essere obsoleto o non disponibile. Per Avira verifica la protezione in tempo reale e gli aggiornamenti anche nell’app. Le età delle definizioni da 65535 in su sono trattate come sconosciute. Con Defender inattivo non si valuta la sua data di aggiornamento.
+
+Per un massimo di 1000 eventi nelle ultime 24 ore il rapporto mostra fino a otto gruppi per frequenza con origine, ID, livello e conteggio. Non trasmette i testi degli eventi. Questi indizi aiutano a trovare le voci nel registro Sistema e non bastano a diagnosticare un’infezione.

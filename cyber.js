@@ -73,11 +73,52 @@ function pcReport(data,now=Date.now()){
   if(value===null)rows.push(['Da verificare',title+' non disponibile',fix]);
   else if(warning)rows.push([level,title,fix]);
  }
- check('Protezione in tempo reale di Defender',data.realtime===null?null:data.realtime?'Attiva':'Inattiva',!data.realtime,'Alta','Verifica in Sicurezza di Windows se è attivo Defender o un antivirus alternativo.');
- check('Giorni dall’aggiornamento delle definizioni',data.signatureDays,data.signatureDays>7,'Media','Controlla gli aggiornamenti dell’antivirus attivo.');
+ const validLabel=v=>typeof v==='string'&&/^[a-zA-Z0-9 ._()+-]{1,64}$/.test(v);
+ const products=data.products??[];
+ if(!Array.isArray(products)||products.length>12)throw Error();
+ const others=[];
+ lines.push('Defender in tempo reale · '+(data.realtime===null?'Non disponibile':data.realtime?'Attivo':'Inattivo'));
+ for(const item of products){
+  if(!validLabel(item?.name)||![true,false,null].includes(item.active)||typeof item.stale!=='boolean')throw Error();
+  if(/\bDefender\b/i.test(item.name))continue;
+  others.push(item);
+  lines.push(item.name+' · '+(item.active===true?'Segnalato attivo':item.active===false?'Segnalato inattivo':'Stato da confermare'));
+  if(item.active&&item.stale)rows.push(['Media','Possibili aggiornamenti mancanti per '+item.name,'Apri '+item.name+' e verifica gli aggiornamenti.']);
+ }
+ if(products.length)lines.push('Stato indicativo dal Centro sicurezza di Windows. Le registrazioni possono essere obsolete. Conferma la protezione nell’app antivirus.');
+ else lines.push('Altri antivirus · '+(data.products?'Nessun prodotto registrato':'Dati non disponibili. Per il rilevamento serve l’esecutore 0.1.6 e il Centro sicurezza di Windows.'));
+ const alternative=others.find(item=>item.active);
+ if(!data.realtime){
+  if(alternative){
+   lines.push('Defender può essere inattivo quando è attivo '+alternative.name+'. Verifica protezione in tempo reale e aggiornamenti in '+alternative.name+'.');
+  }else{
+   const uncertain=data.realtime===null||!data.products||others.some(item=>item.active===null);
+   rows.push([uncertain?'Da verificare':'Alta','Protezione antivirus non confermata','Apri Sicurezza di Windows → Protezione da virus e minacce → Gestisci provider. '+(others.length?'Verifica anche '+others[0].name+'. ':'')+'Se nessun antivirus è attivo, ripristina la protezione con il responsabile del PC.']);
+  }
+ }
+ const days=data.signatureDays>=65535?null:data.signatureDays;
+ if(data.realtime)check('Giorni dall’aggiornamento di Defender',days,days>7,'Media','Controlla gli aggiornamenti in Sicurezza di Windows.');
+ else lines.push('Aggiornamenti di Defender · Non valutati con protezione inattiva o sconosciuta.');
  check('Profili firewall attivi',data.firewall===null?null:data.firewall+' su 3',data.firewall!==3,'Alta','Verifica i profili in Firewall e protezione rete con il responsabile del PC.');
  for(const [key,label] of [['critical','Eventi critici'],['errors','Errori']]){
   check(label+' di sistema nelle 24 ore precedenti',data[key],data[key]>0,'Da verificare','Apri Visualizzatore eventi → Registri di Windows → Sistema. Anche guasti e riavvii possono causare questi eventi.');
+ }
+ if(data.groups!=null){
+  if(!Array.isArray(data.groups)||data.groups.length>8)throw Error();
+  const remaining={1:data.critical,2:data.errors};
+  if(data.groups.length)lines.push('Eventi più frequenti · fino a 8 gruppi. Cerca origine e ID nel registro Sistema.');
+  for(const g of data.groups){
+   if(!validLabel(g?.source)||![1,2].includes(g.level)||!Number.isInteger(g.id)||g.id<0||g.id>65535||
+      !Number.isInteger(g.count)||g.count<1||g.count>remaining[g.level])throw Error();
+   remaining[g.level]-=g.count;
+   let hint='Controlla i dettagli e l’orario nel Visualizzatore eventi.';
+   if(g.source==='Microsoft-Windows-Kernel-Power'&&g.id===41||g.source==='EventLog'&&g.id===6008)
+    hint='Verifica se il PC ha subito uno spegnimento inatteso o una perdita di alimentazione.';
+   if(g.source==='Service Control Manager')hint='Verifica quale servizio è indicato e se il problema si ripete dopo il riavvio.';
+   if(/^disk$/i.test(g.source))hint='Verifica le copie di sicurezza e lo stato del disco prima di ulteriori interventi.';
+   if(g.source==='Microsoft-Windows-WindowsUpdateClient'&&g.id===20)hint='Apri Windows Update e controlla la cronologia degli aggiornamenti non riusciti.';
+   lines.push((g.level===1?'Critico':'Errore')+' · '+g.source+' · ID '+g.id+' · '+g.count+' volte. '+hint);
+  }
  }
  return ['Controllo PC Windows',lines.join('\n'),rows];
 }
@@ -141,10 +182,10 @@ ${checks.map(([q])=>'<label>'+q+'<select><option value="">Scegli…</option><opt
 <label><input type="checkbox" id="fileConsent"> Sono autorizzato a leggere questi file e, per il confronto, ho scelto due file distinti.</label>
 <button id="compareFiles">Verifica integrità</button><output id="compareStatus"></output></section>
 <section><h3>Controllo PC Windows</h3>
-<p>Controlla Defender, firewall ed eventi di sistema delle ultime 24 ore. Solo il riepilogo arriva alla scheda. Nessun caricamento su Supabase.</p>
+<p>Controlla nomi e stato degli antivirus, firewall, origini e codici degli eventi di sistema delle ultime 24 ore. Solo il riepilogo arriva alla scheda. Nessun caricamento su Supabase.</p>
 <details><summary>Primo avvio o aggiornamento</summary>
 <ol><li>Chiudi la vecchia versione. Serve Node.js 22 o successivo.</li>
-<li><a class="dl" href="assistente-stefano-executor.zip?v=015" download>Scarica esecutore 0.1.5</a> e scegli “Estrai tutto” in una nuova cartella privata.</li>
+<li><a class="dl" href="assistente-stefano-executor.zip?v=016" download>Scarica esecutore 0.1.6</a> e scegli “Estrai tutto” in una nuova cartella privata.</li>
 <li>Apri Start-Executor.cmd. Nel menu File ed esecutore → Esecutore locale inserisci il codice e scegli Collega esecutore. Torna qui.</li></ol></details>
 <label><input id="directConsent" type="checkbox"> Sono autorizzato a verificare il PC abbinato.</label>
 <button id="directPC">Analizza il mio PC</button><output id="directMsg"></output>
@@ -436,7 +477,7 @@ get('directPC').onclick=async()=>{
  consent.checked=false;
  const session=executorSession;
  if(!session?.pcCheck||session.expires<=Date.now()){
-  status.textContent='Collega l’esecutore Windows 0.1.5. Apri Primo avvio o aggiornamento per le istruzioni.';
+  status.textContent='Collega l’esecutore Windows 0.1.6. Apri Primo avvio o aggiornamento per le istruzioni.';
   return;
  }
  const current=++pcRequest;

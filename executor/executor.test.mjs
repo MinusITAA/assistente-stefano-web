@@ -170,3 +170,15 @@ test('Windows interpreta la query fissa senza leggere dati del computer di prova
  execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',
   '$t=$null;$e=$null;[System.Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(),[ref]$t,[ref]$e)|Out-Null;if($e.Count){exit 1}'],{input:summaryQuery});
 });
+
+test('Aggregati Windows omettono messaggi privati e gestiscono stati antivirus incerti',async()=>{
+ const {summary}=await import('./pc.mjs');
+ const result=summary({realtime:false,signatureDays:65535,firewall:3,critical:0,errors:13,
+  products:[{displayName:'Avira',productState:0x041000},{displayName:'Altro',productState:null}],
+  groups:[{source:'disk',level:2,id:7,count:13,message:'privato'}]});
+ assert.equal(result.signatureDays,null);
+ assert.equal(result.products[0].active,true);
+ assert.equal(result.products[1].active,null);
+ assert.equal(result.groups[0].count,13);
+ assert.ok(!JSON.stringify(result).includes('privato'));
+});
