@@ -62,7 +62,7 @@ const dialog=document.createElement('dialog');
 dialog.id='cyber';
 dialog.setAttribute('aria-label','Cybersecurity Agent');
 document.getElementById('app').append(dialog);
-const names=['Corso','Tutor AI','Laboratorio','Valuta le protezioni','Controlla codice','Rapporti'];
+const names=['Corso','Tutor AI','Laboratorio','Valuta le protezioni','Controlla codice','Rapporti','Verifica file'];
 dialog.innerHTML=`
 <style>
 #cyber{width:min(820px,94vw);max-height:90dvh;box-sizing:border-box;background:#101b30;color:#f3f7ff;border:1px solid #426080;border-radius:20px;padding:clamp(14px,3vw,30px);line-height:1.55}
@@ -107,7 +107,15 @@ ${checks.map(([q])=>'<label>'+q+'<select><option value="">Scegli…</option><opt
 <button id="paste">Controlla il testo</button><button id="read">Leggi e controlla il file</button><output id="notice"></output></section>
 <section><h3>Rapporti della sessione</h3><p>Conservo in memoria gli ultimi cinque rapporti fino al ricaricamento della pagina.</p>
 <label>Rapporto<select id="historyList" disabled></select></label>
-<button id="printReport" hidden>Stampa o salva in PDF</button><button id="clearReports" hidden>Cancella rapporti</button><button id="save" hidden>Scarica rapporto (.txt)</button><output id="printHint"></output><pre id="report">Completa una valutazione o un controllo del codice.</pre></section>`;
+<button id="printReport" hidden>Stampa o salva in PDF</button><button id="clearReports" hidden>Cancella rapporti</button><button id="save" hidden>Scarica rapporto (.txt)</button><output id="printHint"></output><pre id="report">Completa una valutazione o un controllo del codice.</pre></section>
+<section><h3>Verifica file reali</h3>
+<p>Confronta due file oppure controlla un download con l’impronta SHA-256 fornita dal produttore tramite una fonte fidata. I file restano sul dispositivo. Massimo 32 MiB ciascuno.</p>
+<label>Operazione<select id="compareMode"><option>Confronta originale e copia</option><option>Controlla un download</option></select></label>
+<label>File da controllare<input type="file" id="candidate"></label>
+<label id="copyLabel">Copia da confrontare<input type="file" id="copyFile"></label>
+<label id="hashLabel" hidden>Impronta ufficiale (64 caratteri)<input id="expectedHash" autocomplete="off" spellcheck="false"></label>
+<label><input type="checkbox" id="fileConsent"> Sono autorizzato a leggere questi file e, per il confronto, ho scelto due file distinti.</label>
+<button id="compareFiles">Verifica integrità</button><output id="compareStatus"></output></section>`;
 const get=id=>dialog.querySelector('#'+id);
 const tabs=[...dialog.querySelectorAll('nav button')];
 const panels=[...dialog.querySelectorAll('section')];
@@ -287,6 +295,61 @@ async function review(file){
 }
 get('paste').onclick=()=>review(false);
 get('read').onclick=()=>review(true);
+const comparePanel=panels[6];
+const compareStatus=get('compareStatus');
+let generation=0;
+function resetComparison(){
+ generation++;
+ get('fileConsent').checked=false;
+ compareStatus.textContent='';
+}
+comparePanel.addEventListener('input',event=>{
+ if(event.target.id!=='fileConsent')resetComparison();
+});
+function clearSelection(){
+ resetComparison();
+ for(const id of ['candidate','copyFile','expectedHash'])get(id).value='';
+}
+dialog.addEventListener('close',clearSelection);
+get('compareMode').onchange=()=>{
+ clearSelection();
+ const download=get('compareMode').selectedIndex===1;
+ get('copyLabel').hidden=download;
+ get('hashLabel').hidden=!download;
+};
+async function fingerprint(file){
+ const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+ return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+}
+get('compareFiles').onclick=async()=>{
+ const download=get('compareMode').selectedIndex===1;
+ const file=get('candidate').files[0],copy=get('copyFile').files[0];
+ const reference=get('expectedHash').value.trim().toLowerCase();
+ if(!file||(!download&&!copy)){compareStatus.textContent='Seleziona i file richiesti.';return;}
+ if(download&&!/^[a-f0-9]{64}$/.test(reference)){compareStatus.textContent='Controlla l’impronta SHA-256. Servono 64 cifre da 0 a 9 o lettere da A a F.';return;}
+ if((download?[file]:[file,copy]).some(f=>!f.size||f.size>32*1024*1024)){
+  compareStatus.textContent='Scegli file non vuoti fino a 32 MiB ciascuno.';return;
+ }
+ if(!get('fileConsent').checked){compareStatus.textContent='Conferma prima l’autorizzazione.';return;}
+ const current=generation;
+ get('fileConsent').checked=false;
+ get('compareFiles').disabled=true;
+ compareStatus.textContent='Calcolo delle impronte sul dispositivo…';
+ try{
+  const actual=await fingerprint(file);
+  if(generation!==current||!dialog.open)return;
+  const expected=download?reference:await fingerprint(copy);
+  if(generation!==current||!dialog.open)return;
+  const equal=actual===expected;
+  clearSelection();
+  publish(download?'Controllo download':'Confronto copie',
+   (equal?'Impronte coincidenti':'Impronte diverse')+'\nSHA-256 del file · '+actual+'\nSHA-256 di riferimento · '+expected+
+   '\nLa coincidenza non dimostra che il file sia sicuro o che il backup sia recuperabile.',
+   equal?[]:[['Alta','Contenuto diverso dal riferimento',download?'Non aprire il file. Verifica la versione e la fonte ufficiale.':'Conserva entrambi i file. Controlla le versioni prima di ripetere la copia.']]);
+ }catch{
+  if(generation===current)compareStatus.textContent='Lettura interrotta. Riapri la pagina in HTTPS e seleziona di nuovo i file.';
+ }finally{get('compareFiles').disabled=false;}
+};
 get('save').onclick=()=>{
  const link=document.createElement('a');
  link.href=URL.createObjectURL(new Blob([get('report').textContent],{type:'text/plain;charset=utf-8'}));

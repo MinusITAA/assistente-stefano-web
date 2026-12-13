@@ -18,3 +18,7 @@ Esegui `node verify-all.cjs`. Dopo la pubblicazione verifica che il tutor produc
 ## Verifica nel browser
 
 Con Python 3.9 o successivo, Playwright e Chromium installati, esegui `python verify-cyber-browser.py`. Il test usa file locali, simula il tutor e la lettura Windows e controlla le lezioni, le tre esercitazioni, il consenso, la cronologia, il download e la stampa. Nessuna credenziale richiesta.
+
+## Verifica file reali
+
+Scegli **Verifica file** e seleziona due file distinti, oppure un download e la sua impronta SHA-256 ufficiale. Il browser non può distinguere due percorsi identici. Usa la copia in una cartella diversa. Il controllo legge soltanto file autorizzati non vuoti fino a 32 MiB, senza eseguirli. Il rapporto include le impronte, che possono identificare un file noto. Verifica anche il ripristino del backup. Una differenza può dipendere da versioni diverse.
