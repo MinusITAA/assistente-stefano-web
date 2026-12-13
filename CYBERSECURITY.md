@@ -25,10 +25,18 @@ Scegli **Verifica file** e seleziona due file distinti, oppure un download e la 
 
 ## Controllo PC e modifiche ai file
 
-In **Controllo PC** apri Primo avvio o aggiornamento. Scarica l’esecutore 0.1.5, estrailo in una nuova cartella privata e avvia Start-Executor.cmd con Node.js 22 o successivo. Abbina il codice dal menu File ed esecutore → Esecutore locale (porta 8788). L’abbinamento abilita anche le normali funzioni dell’esecutore nella cartella dedicata. Per il solo controllo PC puoi togliere la spunta a “Usa esecutore per questa richiesta”.
+In **Controllo PC** apri Primo avvio o aggiornamento. Scarica l’esecutore 0.1.6, estrailo in una nuova cartella privata e avvia Start-Executor.cmd con Node.js 22 o successivo. Abbina il codice dal menu File ed esecutore → Esecutore locale (porta 8788). L’abbinamento abilita anche le normali funzioni dell’esecutore nella cartella dedicata. Per il solo controllo PC puoi togliere la spunta a “Usa esecutore per questa richiesta”.
 
 Torna in Controllo PC, conferma l’autorizzazione e premi **Analizza il mio PC**. Nella finestra locale scrivi SI entro 45 secondi e premi Invio. Il rapporto si apre nel browser. Puoi scollegare l’esecutore e chiuderlo con Ctrl+C. Puoi ancora importare un vecchio JSON nella sezione dedicata.
 
 Il rapporto segnala dati più vecchi di 24 ore, definizioni più vecchie di sette giorni e profili firewall inattivi. Le soglie sono indicative. Gli eventi di sistema sono conteggiati nelle 24 ore precedenti alla raccolta. Oltre 1000 eventi o in caso di errore di accesso i conteggi risultano indisponibili. Il JSON non è firmato. Usare solo riepiloghi generati personalmente.
 
 In **Modifiche file** registra un riferimento da una copia fidata. Riseleziona il file dopo un aggiornamento e confrontalo. Il nome e l’impronta restano nella scheda fino alla cancellazione del riferimento o al ricaricamento. I rapporti con le impronte si cancellano separatamente. Non ci sono controlli in background.
+
+## Controllo PC 0.1.6
+
+Per aggiornare, chiudi l’esecutore precedente e usa il nuovo ZIP in una cartella privata separata. Il sito continua a leggere i riepiloghi 0.1.5, privi dei dettagli sugli altri antivirus e sugli eventi.
+
+Il controllo legge fino a 12 antivirus registrati nel Centro sicurezza di Windows. Lo stato è una stima basata su SecurityCenter2 e può essere obsoleto o non disponibile. Per Avira verifica la protezione in tempo reale e gli aggiornamenti anche nell’app. Le età delle definizioni da 65535 in su sono trattate come sconosciute. Con Defender inattivo non si valuta la sua data di aggiornamento.
+
+Per un massimo di 1000 eventi nelle ultime 24 ore il rapporto mostra fino a otto gruppi per frequenza con origine, ID, livello e conteggio. Non trasmette i testi degli eventi. Questi indizi aiutano a trovare le voci nel registro Sistema e non bastano a diagnosticare un’infezione.

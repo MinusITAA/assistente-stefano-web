@@ -29,7 +29,7 @@ export async function createHandler(config,{approve=confirmPC,collect=readPC,bro
       if(req.url==='/pair'){
         if(pairedOnce||Date.now()>pairingUntil||++attempts>5||!equals(body.code,code)){send(403,{error:'Abbinamento non valido o scaduto'});return;}
         token=randomBytes(32).toString('hex');pairedOnce=true;expires=Date.now()+sessionMs;
-        send(200,{token,expires,version:'0.1.5',pcCheck:process.platform==='win32',tools:TOOLS.filter(t=>browserFactory||!t.startsWith('browser.')),workspace:path.basename(engine.root),browserOrigins:config.browserOrigins});return;
+        send(200,{token,expires,version:'0.1.6',pcCheck:process.platform==='win32',tools:TOOLS.filter(t=>browserFactory||!t.startsWith('browser.')),workspace:path.basename(engine.root),browserOrigins:config.browserOrigins});return;
       }
       if(!token||Date.now()>expires||!equals(req.headers.authorization,'Bearer '+token)){send(401,{error:'Sessione non autorizzata o scaduta'});return;}
       if(req.url==='/disconnect'){pendingPC?.abort();token=null;expires=0;await engine.close();send(200,{ok:true});return;}
