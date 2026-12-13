@@ -209,6 +209,7 @@ function show(index){
 tabs.forEach((b,i)=>b.onclick=()=>show(i));
 show(0);
 document.getElementById('cyberOpen').onclick=()=>dialog.showModal();
+document.addEventListener('stefano-lab-open',()=>{show(2);dialog.showModal();});
 dialog.addEventListener('close',()=>{
  get('permit').checked=get('allow').checked=false;
  get('source').value=get('path').value='';

@@ -10,7 +10,7 @@ with sync_playwright() as pw:
         root = 'http://127.0.0.1:8809/'
         if route.request.url.startswith(root):
             name = route.request.url[len(root):].split('?')[0]
-            if name in ['index.html', 'cyber.js', 'executor-lab.js', 'learning-memory-ui.js', 'learning-evidence.js']:
+            if name in ['index.html', 'bounty.js', 'cyber.js', 'executor-lab.js', 'learning-memory-ui.js', 'learning-evidence.js']:
                 return route.fulfill(path=pathlib.Path(__file__).parent / name)
         route.abort()
     p.route('**/*', local)
@@ -172,3 +172,45 @@ with sync_playwright() as pw:
             tab(8)
     p.click('#forgetWatch')
     assert p.is_hidden('#forgetWatch')
+    p.click('#exit')
+    requests=[]
+    p.on('request',lambda request: requests.append(request.url))
+    p.click('#menuToggle')
+    p.click('#bountyOpen')
+    bounty=lambda i:p.locator('#bounty nav button').nth(i).click()
+    for width in [320,1280,390]:
+        p.set_viewport_size({'width':width, 'height':820})
+        assert p.locator('#bounty').evaluate('e=>e.scrollWidth<=e.clientWidth')
+    bounty(1)
+    for i in [0,1,0,1,0,1]:
+        p.locator('#bbQuiz button').nth(i).click()
+    assert 'completato' in p.inner_text('#bbStep')
+    bounty(2)
+    p.click('#bbPolicy .main')
+    assert 'Da chiarire' in p.inner_text('#bbPolicyMsg')
+    for field in p.locator('#bbPolicy input,#bbPolicy textarea').all():
+        field.fill('Esempio riservato')
+    p.click('#bbPolicy .main')
+    bounty(3)
+    p.select_option('#bbReport select[name=program]',index=1)
+    p.check('#bbReport [name=confirmed]')
+    p.fill('#bbReport [name=it0]','Titolo di esempio')
+    p.select_option('#bbReport [name=status]',label='Pagata')
+    p.fill('#bbReport [name=amount]','123,45')
+    with p.expect_download() as report:
+        p.click('#bbIT')
+    assert 'Titolo di esempio' in report.value.path().read_text()
+    bounty(0)
+    assert '123,45' in p.inner_text('#bbMoney')
+    with p.expect_download() as archive:
+        p.click('#bbExport')
+    p.once('dialog',lambda msg:msg.accept())
+    p.click('#bbReset')
+    assert '123,45' not in p.inner_text('#bbMoney')
+    p.set_input_files('#bbFile',archive.value.path())
+    p.get_by_text('Incassati',exact=False).wait_for()
+    assert '123,45' in p.inner_text('#bbMoney')
+    assert not requests
+    bounty(1)
+    p.click('#bbLab')
+    assert p.is_visible('#exercise')
