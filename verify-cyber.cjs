@@ -18,3 +18,7 @@ const topics=require('node:fs').readFileSync(__dirname+'/supabase/functions/assi
 assert.deepEqual(JSON.parse(topics),lessons.map(l=>l[0].toLowerCase()));
 const ordered=report('Test','Controllo',assess(['si','si','no','na','no','na']));
 assert.ok(ordered.indexOf('1. Alta')<ordered.indexOf('2. Media'));
+const {localAnswers}=require('./cyber.js');
+assert.equal(localAnswers.length,lessons.length);
+for(const answers of localAnswers)assert.equal(answers.length,3);
+assert.equal(new Set(localAnswers.flat()).size,24);

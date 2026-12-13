@@ -10,6 +10,16 @@ const lessons=[
  ['Dispositivi smarriti','Imposta un blocco automatico e conserva separatamente i dati di recupero. In caso di perdita usa il servizio ufficiale del produttore da un dispositivo fidato.','Perdi il telefono aziendale.',['Avviso subito il referente e richiedo il blocco','Aspetto la prossima settimana'],0],
  ['Recupero di un account','Se sospetti un accesso estraneo, apri direttamente il servizio da un dispositivo fidato. Cambia la password, chiudi le sessioni sconosciute e verifica i recapiti di recupero.','Hai già cambiato la password. Cosa controlli ora?',['Solo la foto del profilo','Dispositivi collegati e recapiti di recupero'],1]
 ];
+const localAnswers=[
+ ['Un logo è come una divisa. Può essere copiato, quindi verifica chi ti contatta tramite un canale che conosci.', 'Ricevi un SMS su un pacco fermo. Apri direttamente l’app del corriere e controlla i tuoi ordini.', 'Evita di usare il numero nel messaggio sospetto. Cerca il contatto su una ricevuta o nell’app ufficiale.'],
+ ['La password è una chiave. Il secondo fattore è una seconda serratura indipendente.', 'Se sul telefono compare una richiesta mentre non stai entrando nel servizio, rifiutala e controlla gli accessi recenti.', 'Non comunicare codici temporanei al telefono. Un operatore che li chiede potrebbe impersonare il servizio.'],
+ ['Aggiornare è come riparare una serratura difettosa prima che si rompa.', 'Apri le impostazioni del telefono, cerca “Aggiornamento software” e programma il riavvio quando puoi interrompere il lavoro.', 'Evita di rimandare per settimane o di installare programmi proposti da annunci. Usa i canali ufficiali.'],
+ ['Una copia separata è come una seconda chiave conservata fuori casa. Se perdi la prima puoi ancora entrare.', 'Salva le foto su un disco separato, apri una copia di prova e scollega il disco in sicurezza.', 'Non affidarti solo alla sincronizzazione. Una cancellazione può propagarsi a tutti i dispositivi.'],
+ ['I permessi sono come le chiavi delle stanze. Consegna solo quelle necessarie per il lavoro da svolgere.', 'Una mappa ti guida durante il viaggio. Scegli la posizione solo durante l’uso e controlla il permesso nelle impostazioni.', 'Evita di accettare ogni richiesta automaticamente. Se un permesso sembra estraneo alla funzione, negalo e verifica.'],
+ ['Un link pubblico è come un avviso in bacheca. Un invito personale è una lettera indirizzata a una persona precisa.', 'Per mostrare una fattura a un consulente, verifica il suo indirizzo e concedi solo la lettura. Rimuovi poi l’accesso.', 'Controlla anche i permessi della cartella superiore. Il documento può ereditare una condivisione più ampia.'],
+ ['Il blocco automatico è come una porta che si richiude quando esci. Riduce il tempo in cui qualcuno può entrare.', 'Se perdi il telefono, usa da un dispositivo fidato la funzione ufficiale per contrassegnarlo come smarrito e contatta il gestore della SIM.', 'Evita i link ricevuti da chi dice di aver ritrovato il telefono. Non comunicare il codice di sblocco.'],
+ ['Cambiare la serratura non fa uscire chi è già dentro. Per questo occorre anche chiudere le sessioni estranee.', 'Se trovi un accesso sconosciuto, entra dal sito ufficiale su un dispositivo fidato. Cambia la password e controlla i recapiti di recupero.', 'Evita servizi di recupero offerti da sconosciuti. Usa la procedura ufficiale e cambia le password riutilizzate altrove.']
+];
 const checks=[
  ['Il secondo fattore è attivo?', 'Alta','Attiva la conferma in due passaggi e conserva i codici di recupero in un posto sicuro.'],
  ['Gli aggiornamenti di sicurezza sono installati?', 'Alta','Controlla gli aggiornamenti nelle impostazioni e installa le correzioni ufficiali.'],
@@ -47,7 +57,7 @@ function report(scope,method,rows){
  'Limiti · Verifica indicativa, con possibili omissioni e falsi positivi. Anche in assenza di rilievi la sicurezza non è garantita.',
  'Passo successivo · Conferma i risultati, affronta prima le priorità alte e ripeti la verifica.'].filter(Boolean).join('\n\n');
 }
-if(typeof document==='undefined'){module.exports={audit,assess,report,lessons,checks};return;}
+if(typeof document==='undefined'){module.exports={audit,assess,report,lessons,checks,localAnswers};return;}
 const dialog=document.createElement('dialog');
 dialog.id='cyber';
 dialog.setAttribute('aria-label','Cybersecurity Agent');
@@ -76,7 +86,7 @@ dialog.innerHTML=`
 <section><h3>Chiedi a Stefano</h3>
 <label>Argomento<select id="topic">${lessons.map(l=>'<option>'+l[0]+'</option>').join('')}</select></label>
 <label>Domanda<select id="question"><option>Spiegamelo con una similitudine</option><option>Fammi un esempio quotidiano</option><option>Quali errori posso evitare?</option></select></label>
-<p>Invio al servizio AI solo le due scelte. Verifica sempre i consigli.</p><button id="ask">Chiedi al tutor</button><output id="answer"></output></section>
+<p>Invio al servizio AI solo le due scelte. Verifica sempre i consigli.</p><button id="ask">Chiedi al tutor</button><button id="offline">Risposta locale senza invio</button><output id="answer"></output></section>
 <section><h3>Laboratorio isolato</h3>
 <label>Esercitazione<select id="exercise"><option>Permessi dei documenti</option><option>Recupero delle copie</option><option>Privacy della posizione</option></select></label>
 <div id="diary">
@@ -122,6 +132,7 @@ function teach(i){
  get('quiz').textContent=q;
  get('restart').hidden=!done;
  get('help').hidden=done;
+ get('answer').textContent='';
  get('topic').selectedIndex=Math.min(i,lessons.length-1);
  get('options').replaceChildren();
  options.forEach((label,j)=>{
@@ -138,16 +149,21 @@ get('restart').onclick=()=>{localStorage.removeItem('cyber.step');get('feedback'
 const saved=Number(localStorage.getItem("cyber.step"));
 teach(Number.isInteger(saved)&&saved>=0&&saved<=lessons.length?saved:0);
 get('help').onclick=()=>show(1);
+function explainLocally(){
+ get('answer').textContent='Ripasso locale · '+localAnswers[get('topic').selectedIndex][get('question').selectedIndex];
+}
+get('offline').onclick=explainLocally;
+get('topic').onchange=get('question').onchange=()=>get('answer').textContent='';
 get('ask').onclick=async()=>{
  const topic=get('topic').selectedIndex,question=get('question').selectedIndex;
- get('topic').disabled=get('question').disabled=get('ask').disabled=true;
+ get('offline').disabled=get('topic').disabled=get('question').disabled=get('ask').disabled=true;
  get('answer').textContent='Stefano sta preparando la risposta…';
  try{
   const {answer}=await api('cyber_tutor',{topic,question},{signal:AbortSignal.timeout(45000)});
   if(!answer)throw Error();
   get('answer').textContent=lessons[topic][0]+' · '+answer;
- }catch{get('answer').textContent='Tutor AI non disponibile. Ripasso locale · '+lessons[topic][1];}
- finally{get('topic').disabled=get('question').disabled=get('ask').disabled=false;}
+ }catch{explainLocally();get('answer').prepend('Tutor AI non disponibile. ');}
+ finally{get('offline').disabled=get('topic').disabled=get('question').disabled=get('ask').disabled=false;}
 };
 const simulations=[
  {prompt:'Hai cancellato una foto. Hai una copia di ieri e altre foto più recenti. Recupera la foto senza perdere le nuove.',

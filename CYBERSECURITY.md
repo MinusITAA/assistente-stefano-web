@@ -3,7 +3,7 @@
 Dopo l’accesso scegli **Cybersecurity Agent** nel menu laterale.
 
 1. Inizia con le otto lezioni. Una risposta corretta sblocca la successiva. Il browser ricorda solo la posizione del corso sul dispositivo.
-2. Nel tutor scegli un argomento e una domanda. Il servizio AI riceve una richiesta predefinita. Se manca la connessione, trovi un ripasso locale.
+2. Nel tutor scegli un argomento e una domanda. Il servizio AI riceve una richiesta predefinita. Se il servizio non risponde, trovi un ripasso locale. Con “Risposta locale senza invio” puoi consultare direttamente 24 spiegazioni senza chiamare il servizio.
 3. Prova le tre regole del diario nel laboratorio. Per superare la prova proteggi il diario, lascia leggere il proprietario e mantieni pubblici gli avvisi. Poi prova il recupero delle foto e la gestione della posizione.
 4. Per valutare un sistema autorizzato indica uno pseudonimo e rispondi alle sei domande. I risultati dipendono dalle tue risposte.
 5. Per il codice autorizzato incolla testo JavaScript privo di segreti oppure abbina prima il programma Windows come descritto in EXECUTOR.md. Indica un singolo nome .js o .cjs nella cartella consentita. Conferma dopo aver scelto il contenuto. Ogni lettura richiede una nuova conferma. Il controllo cerca quattro tipi di indizi testuali e può segnalare anche commenti.
