@@ -44,10 +44,11 @@ if(process.platform==='win32'){
  try {
    if ($archive.Entries.Count -ne 2) {throw 'Archivio inatteso'}
    foreach($name in 'Avvia-Controllo.cmd','Controllo-Stefano.ps1'){
-     $stream=$archive.GetEntry($name).Open()
+     $reader=[IO.StreamReader]::new($archive.GetEntry($name).Open())
      try {
-       if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath $name).Hash){throw 'File diverso'}
-     } finally {$stream.Dispose()}
+       $source=[IO.File]::ReadAllText((Resolve-Path $name).Path)
+       if ($reader.ReadToEnd().Replace([string][char]13,'') -cne $source.Replace([string][char]13,'')){throw 'File diverso'}
+     } finally {$reader.Dispose()}
    }
  } finally {$archive.Dispose()}`;
  require('node:child_process').execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',command],{cwd:__dirname});
