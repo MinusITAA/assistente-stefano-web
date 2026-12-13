@@ -22,3 +22,18 @@ const {localAnswers}=require('./cyber.js');
 assert.equal(localAnswers.length,lessons.length);
 for(const answers of localAnswers)assert.equal(answers.length,3);
 assert.equal(new Set(localAnswers.flat()).size,24);
+const {pcReport}=require('./cyber.js');
+const pc={schema:'stefano-pc-1',at:'2026-01-02T10:00:00Z',realtime:true,signatureDays:1,firewall:3,critical:0,errors:0};
+const now=Date.parse(pc.at);
+assert.equal(pcReport(pc,now)[2].length,0);
+assert.equal(pcReport({...pc,critical:null,errors:null,realtime:false,signatureDays:10,firewall:2},now)[2].length,5);
+assert.equal(pcReport(pc,now+90000000)[2].length,1);
+for(const invalid of [{critical:-1},{errors:'0'},{realtime:'false'},{at:'2026-02-31T12:00:00Z'},{firewall:4}]){
+ assert.throws(()=>pcReport({...pc,...invalid},now));
+}
+if(process.platform==='win32'){
+ const command=`$tokens=$null; $errors=$null
+ [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path './Controllo-Stefano.ps1').Path,[ref]$tokens,[ref]$errors) | Out-Null
+ if ($errors.Count -gt 0) {throw $errors[0]}`;
+ require('node:child_process').execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',command],{cwd:__dirname});
+}

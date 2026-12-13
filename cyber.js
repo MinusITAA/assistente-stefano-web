@@ -57,12 +57,36 @@ function report(scope,method,rows){
  'Limiti · Verifica indicativa, con possibili omissioni e falsi positivi. Anche in assenza di rilievi la sicurezza non è garantita.',
  'Passo successivo · Conferma i risultati, affronta prima le priorità alte e ripeti la verifica.'].filter(Boolean).join('\n\n');
 }
-if(typeof document==='undefined'){module.exports={audit,assess,report,lessons,checks,localAnswers};return;}
+function pcReport(data,now=Date.now()){
+ const limits={realtime:null,signatureDays:4294967295,firewall:3,critical:1000,errors:1000};
+ if(data?.schema!=='stefano-pc-1'||typeof data.at!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(data.at))throw Error();
+ const time=Date.parse(data.at);
+ if(!Number.isFinite(time)||new Date(time).toISOString()!==data.at.replace('Z','.000Z')||time>now+300000)throw Error();
+ for(const [key,max] of Object.entries(limits)){
+  const v=data[key];
+  if(v!==null && (max===null?typeof v!=='boolean':!Number.isInteger(v)||v<0||v>max))throw Error();
+ }
+ const rows=[],lines=['Rilevazione locale del '+new Date(time).toLocaleString('it-IT')+' · Dati importati, origine non certificata.'];
+ if(now-time>86400000)rows.push(['Da verificare','Dati di oltre 24 ore fa','Genera un nuovo riepilogo.']);
+ function check(title,value,warning,level,fix){
+  lines.push(title+' · '+(value??'Non disponibile'));
+  if(value===null)rows.push(['Da verificare',title+' non disponibile',fix]);
+  else if(warning)rows.push([level,title,fix]);
+ }
+ check('Protezione in tempo reale di Defender',data.realtime===null?null:data.realtime?'Attiva':'Inattiva',!data.realtime,'Alta','Verifica in Sicurezza di Windows se è attivo Defender o un antivirus alternativo.');
+ check('Giorni dall’aggiornamento delle definizioni',data.signatureDays,data.signatureDays>7,'Media','Controlla gli aggiornamenti dell’antivirus attivo.');
+ check('Profili firewall attivi',data.firewall===null?null:data.firewall+' su 3',data.firewall!==3,'Alta','Verifica i profili in Firewall e protezione rete con il responsabile del PC.');
+ for(const [key,label] of [['critical','Eventi critici'],['errors','Errori']]){
+  check(label+' di sistema nelle 24 ore precedenti',data[key],data[key]>0,'Da verificare','Apri Visualizzatore eventi → Registri di Windows → Sistema. Anche guasti e riavvii possono causare questi eventi.');
+ }
+ return ['Controllo PC Windows',lines.join('\n'),rows];
+}
+if(typeof document==='undefined'){module.exports={pcReport,audit,assess,report,lessons,checks,localAnswers};return;}
 const dialog=document.createElement('dialog');
 dialog.id='cyber';
 dialog.setAttribute('aria-label','Cybersecurity Agent');
 document.getElementById('app').append(dialog);
-const names=['Corso','Tutor AI','Laboratorio','Valuta le protezioni','Controlla codice','Rapporti'];
+const names=['Corso','Tutor AI','Laboratorio','Valuta le protezioni','Controlla codice','Rapporti','Verifica file','Controllo PC','Modifiche file'];
 dialog.innerHTML=`
 <style>
 #cyber{width:min(820px,94vw);max-height:90dvh;box-sizing:border-box;background:#101b30;color:#f3f7ff;border:1px solid #426080;border-radius:20px;padding:clamp(14px,3vw,30px);line-height:1.55}
@@ -107,7 +131,29 @@ ${checks.map(([q])=>'<label>'+q+'<select><option value="">Scegli…</option><opt
 <button id="paste">Controlla il testo</button><button id="read">Leggi e controlla il file</button><output id="notice"></output></section>
 <section><h3>Rapporti della sessione</h3><p>Conservo in memoria gli ultimi cinque rapporti fino al ricaricamento della pagina.</p>
 <label>Rapporto<select id="historyList" disabled></select></label>
-<button id="printReport" hidden>Stampa o salva in PDF</button><button id="clearReports" hidden>Cancella rapporti</button><button id="save" hidden>Scarica rapporto (.txt)</button><output id="printHint"></output><pre id="report">Completa una valutazione o un controllo del codice.</pre></section>`;
+<button id="printReport" hidden>Stampa o salva in PDF</button><button id="clearReports" hidden>Cancella rapporti</button><button id="save" hidden>Scarica rapporto (.txt)</button><output id="printHint"></output><pre id="report">Completa una valutazione o un controllo del codice.</pre></section>
+<section><h3>Verifica file reali</h3>
+<p>Confronta due file oppure controlla un download con l’impronta SHA-256 fornita dal produttore tramite una fonte fidata. I file restano sul dispositivo. Massimo 32 MiB ciascuno.</p>
+<label>Operazione<select id="compareMode"><option>Confronta originale e copia</option><option>Controlla un download</option></select></label>
+<label>File da controllare<input type="file" id="candidate"></label>
+<label id="copyLabel">Copia da confrontare<input type="file" id="copyFile"></label>
+<label id="hashLabel" hidden>Impronta ufficiale (64 caratteri)<input id="expectedHash" autocomplete="off" spellcheck="false"></label>
+<label><input type="checkbox" id="fileConsent"> Sono autorizzato a leggere questi file e, per il confronto, ho scelto due file distinti.</label>
+<button id="compareFiles">Verifica integrità</button><output id="compareStatus"></output></section>
+<section><h3>Controllo PC Windows</h3>
+<p>Usa solo PC autorizzati. Lo script legge Defender, i tre profili firewall e il numero di errori ed eventi critici delle ultime 24 ore. Non modifica le impostazioni.</p>
+<ol><li><a class="dl" href="Controllo-Stefano.ps1" download>Scarica il controllo Windows</a></li>
+<li>Salva lo script in una cartella locale privata. Dopo averlo verificato, fai clic destro e scegli “Esegui con PowerShell”. Se Windows lo blocca, rivolgiti al responsabile del PC.</li>
+<li>Scrivi SI se autorizzato. Scegli qui il file JSON creato nella stessa cartella.</li></ol>
+<label>Riepilogo locale (max 8 KiB)<input type="file" id="pcInput" accept=".json"></label>
+<label><input id="pcOK" type="checkbox"> Sono autorizzato a leggere questo riepilogo.</label>
+<button id="pcRun">Analizza riepilogo</button><output id="pcMsg"></output></section>
+<section><h3>Modifiche ai file</h3>
+<p>Scegli un file fidato e registra la sua impronta in questa scheda. Seleziona di nuovo il file per controllarlo dopo una modifica. Controllo manuale fino a 32 MiB. Il riferimento si perde ricaricando la pagina.</p>
+<label>File da seguire<input type="file" id="watchInput"></label>
+<label><input id="watchOK" type="checkbox"> Sono autorizzato a verificare questo file.</label>
+<button id="watchRun">Registra impronta</button><button id="forgetWatch" hidden>Elimina riferimento</button><output id="watchMsg"></output></section>
+`;
 const get=id=>dialog.querySelector('#'+id);
 const tabs=[...dialog.querySelectorAll('nav button')];
 const panels=[...dialog.querySelectorAll('section')];
@@ -287,6 +333,121 @@ async function review(file){
 }
 get('paste').onclick=()=>review(false);
 get('read').onclick=()=>review(true);
+const comparePanel=panels[6];
+const compareStatus=get('compareStatus');
+let generation=0;
+function resetComparison(){
+ generation++;
+ get('fileConsent').checked=false;
+ compareStatus.textContent='';
+}
+comparePanel.addEventListener('input',event=>{
+ if(event.target.id!=='fileConsent')resetComparison();
+});
+function clearSelection(){
+ resetComparison();
+ for(const id of ['candidate','copyFile','expectedHash'])get(id).value='';
+}
+dialog.addEventListener('close',clearSelection);
+get('compareMode').onchange=()=>{
+ clearSelection();
+ const download=get('compareMode').selectedIndex===1;
+ get('copyLabel').hidden=download;
+ get('hashLabel').hidden=!download;
+};
+async function fingerprint(file){
+ const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+ return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+}
+get('compareFiles').onclick=async()=>{
+ const download=get('compareMode').selectedIndex===1;
+ const file=get('candidate').files[0],copy=get('copyFile').files[0];
+ const reference=get('expectedHash').value.trim().toLowerCase();
+ if(!file||(!download&&!copy)){compareStatus.textContent='Seleziona i file richiesti.';return;}
+ if(download&&!/^[a-f0-9]{64}$/.test(reference)){compareStatus.textContent='Controlla l’impronta SHA-256. Servono 64 cifre da 0 a 9 o lettere da A a F.';return;}
+ if((download?[file]:[file,copy]).some(f=>!f.size||f.size>32*1024*1024)){
+  compareStatus.textContent='Scegli file non vuoti fino a 32 MiB ciascuno.';return;
+ }
+ if(!get('fileConsent').checked){compareStatus.textContent='Conferma prima l’autorizzazione.';return;}
+ const current=generation;
+ get('fileConsent').checked=false;
+ get('compareFiles').disabled=true;
+ compareStatus.textContent='Calcolo delle impronte sul dispositivo…';
+ try{
+  const actual=await fingerprint(file);
+  if(generation!==current||!dialog.open)return;
+  const expected=download?reference:await fingerprint(copy);
+  if(generation!==current||!dialog.open)return;
+  const equal=actual===expected;
+  clearSelection();
+  publish(download?'Controllo download':'Confronto copie',
+   (equal?'Impronte coincidenti':'Impronte diverse')+'\nSHA-256 del file · '+actual+'\nSHA-256 di riferimento · '+expected+
+   '\nLa coincidenza non dimostra che il file sia sicuro o che il backup sia recuperabile.',
+   equal?[]:[['Alta','Contenuto diverso dal riferimento',download?'Non aprire il file. Verifica la versione e la fonte ufficiale.':'Conserva entrambi i file. Controlla le versioni prima di ripetere la copia.']]);
+ }catch{
+  if(generation===current)compareStatus.textContent='Lettura interrotta. Riapri la pagina in HTTPS e seleziona di nuovo i file.';
+ }finally{get('compareFiles').disabled=false;}
+};
+let baseline;
+function localCheck(prefix,max,run){
+ const input=get(prefix+'Input'),ok=get(prefix+'OK'),button=get(prefix+'Run'),msg=get(prefix+'Msg');
+ let version=0;
+ function reset(){
+  version++;
+  ok.checked=false;
+  msg.textContent='';
+ }
+ input.onchange=reset;
+ dialog.addEventListener('close',()=>{reset();input.value='';});
+ button.onclick=async()=>{
+  const file=input.files[0];
+  if(!file||!file.size||file.size>max){msg.textContent='Scegli un file non vuoto entro il limite indicato.';return;}
+  if(!ok.checked){msg.textContent='Conferma prima l’autorizzazione.';return;}
+  const token=++version;
+  ok.checked=false;
+  button.disabled=true;
+  msg.textContent='Lettura locale…';
+  try{
+   const finish=await run(file);
+   if(version===token&&dialog.open){
+    input.value='';
+    msg.textContent='';
+    finish();
+   }
+  }catch{
+   if(version===token)msg.textContent='File non valido o illeggibile. Controlla la selezione e riprova.';
+  }finally{button.disabled=false;}
+ };
+ return ()=>{reset();input.value='';};
+}
+localCheck('pc',8192,async file=>{
+ const result=pcReport(JSON.parse(await file.text()));
+ return ()=>publish(...result);
+});
+const clearWatch=localCheck('watch',32*1024*1024,async file=>{
+ const hash=await fingerprint(file);
+ return ()=>{
+  if(!baseline){
+   baseline={name:file.name,hash,time:new Date().toLocaleString('it-IT')};
+   get('watchRun').textContent='Confronta con il riferimento';
+   get('forgetWatch').hidden=false;
+   get('watchMsg').textContent='Impronta registrata. Per il confronto seleziona di nuovo lo stesso file.';
+   return;
+  }
+  if(file.name!==baseline.name){get('watchMsg').textContent='Nome diverso. Seleziona il file iniziale.';return;}
+  const same=baseline.hash===hash;
+  publish('Confronto nel tempo',(same?'Contenuto invariato':'Contenuto cambiato')+
+   '\nRiferimento del '+baseline.time+' · '+baseline.hash+'\nImpronta attuale · '+hash+
+   '\nIl browser non verifica il percorso. Due file possono avere lo stesso nome.',
+   same?[]:[['Da verificare','Modifica rilevata','Verifica che il cambiamento fosse previsto. Conserva la versione precedente.']]);
+ };
+});
+get('forgetWatch').onclick=()=>{
+ clearWatch();
+ baseline=null;
+ get('watchRun').textContent='Registra impronta';
+ get('forgetWatch').hidden=true;
+};
 get('save').onclick=()=>{
  const link=document.createElement('a');
  link.href=URL.createObjectURL(new Blob([get('report').textContent],{type:'text/plain;charset=utf-8'}));
