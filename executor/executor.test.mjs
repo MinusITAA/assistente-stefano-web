@@ -126,3 +126,47 @@ test('HTTP body preserves fragmented UTF-8 and rejects malformed or oversized in
  const large=await post('/execute',Buffer.alloc(280001,120),token);
  assert.equal(large.status,400);assert.match(large.data.error,/troppo grande/);
 });
+
+test('Controllo PC richiede sessione e conferma locale, restituisce solo valori aggregati',async t=>{
+ const config=await fixture(t);
+ let granted=false,reads=0,disconnect=false;
+ const service=await createHandler(config,{pairCode:'12345678',logPair:()=>{},
+  approve:async()=>granted,
+  collect:async()=>{
+   reads++;
+   if(disconnect)await post('/disconnect',{},token);
+   return {realtime:true,signatureDays:1,firewall:3,critical:0,errors:null,private:'omesso'};
+  }});
+ t.after(()=>service.close());
+ async function post(url,body,key){
+  const req={method:'POST',url,headers:{origin:config.origin,authorization:'Bearer '+key},
+   async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify(body));}};
+  let status,data;
+  await service.handler(req,{writeHead(code){status=code;},end(raw){data=JSON.parse(raw);}});
+  return {status,data};
+ }
+ const token=(await post('/pair',{code:'12345678'})).data.token;
+ const consent={authorized:true};
+ assert.equal((await post('/pc-check',consent)).status,401);
+ assert.equal((await post('/pc-check',{},token)).status,400);
+ assert.equal((await post('/pc-check',{...consent,extra:true},token)).status,400);
+ assert.equal((await post('/pc-check',consent,token)).status,403);
+ assert.equal(reads,0);
+ granted=true;
+ const {data,status}=await post('/pc-check',consent,token);
+ assert.equal(status,200);
+ assert.equal(data.result.firewall,3);
+ assert.equal(data.result.private,undefined);
+ assert.equal(reads,1);
+ disconnect=true;
+ const revoked=await post('/pc-check',consent,token);
+ assert.equal(revoked.status,401);
+ assert.equal(revoked.data.result,undefined);
+});
+
+test('Windows interpreta la query fissa senza leggere dati del computer di prova',{skip:process.platform!=='win32'},async()=>{
+ const {summaryQuery}=await import('./pc.mjs');
+ const {execFileSync}=await import('node:child_process');
+ execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',
+  '$t=$null;$e=$null;[System.Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(),[ref]$t,[ref]$e)|Out-Null;if($e.Count){exit 1}'],{input:summaryQuery});
+});

@@ -1,3 +1,4 @@
+import {confirmPC,readPC,summary} from './pc.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -6,11 +7,11 @@ import {pathToFileURL} from 'node:url';
 import {createEngine} from './engine.mjs';
 import {TOOLS,redact} from './policy.mjs';
 
-export async function createHandler(config,{browserFactory,pairCode,onAudit=()=>{},port=8788,sessionMs=3600000,pairMs=300000,logPair=console.log}={}){
+export async function createHandler(config,{approve=confirmPC,collect=readPC,browserFactory,pairCode,onAudit=()=>{},port=8788,sessionMs=3600000,pairMs=300000,logPair=console.log}={}){
   if(config.origin!=='https://minusitaa.github.io')throw new Error('Origine frontend non consentita');
   const engine=await createEngine(config,{browserFactory});
   const code=pairCode||String(randomInt(10000000,100000000));
-  const pairingUntil=Date.now()+pairMs;let attempts=0,token=null,expires=0,busy=false,pairedOnce=false;
+  const pairingUntil=Date.now()+pairMs;let pendingPC=null;let attempts=0,token=null,expires=0,busy=false,pairedOnce=false;
   function equals(a,b){const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&timingSafeEqual(x,y);}
   const handler=async(req,res)=>{
     const origin=req.headers.origin;
@@ -28,10 +29,33 @@ export async function createHandler(config,{browserFactory,pairCode,onAudit=()=>
       if(req.url==='/pair'){
         if(pairedOnce||Date.now()>pairingUntil||++attempts>5||!equals(body.code,code)){send(403,{error:'Abbinamento non valido o scaduto'});return;}
         token=randomBytes(32).toString('hex');pairedOnce=true;expires=Date.now()+sessionMs;
-        send(200,{token,expires,version:'0.1.4',tools:TOOLS.filter(t=>browserFactory||!t.startsWith('browser.')),workspace:path.basename(engine.root),browserOrigins:config.browserOrigins});return;
+        send(200,{token,expires,version:'0.1.5',pcCheck:process.platform==='win32',tools:TOOLS.filter(t=>browserFactory||!t.startsWith('browser.')),workspace:path.basename(engine.root),browserOrigins:config.browserOrigins});return;
       }
       if(!token||Date.now()>expires||!equals(req.headers.authorization,'Bearer '+token)){send(401,{error:'Sessione non autorizzata o scaduta'});return;}
-      if(req.url==='/disconnect'){token=null;expires=0;await engine.close();send(200,{ok:true});return;}
+      if(req.url==='/disconnect'){pendingPC?.abort();token=null;expires=0;await engine.close();send(200,{ok:true});return;}
+      if(req.url==='/pc-check'){
+        if(body?.authorized!==true||Object.keys(body).length!==1){send(400,{error:'Conferma richiesta'});return;}
+        if(busy){send(409,{error:'Esecutore occupato'});return;}
+        busy=true;
+        const controller=new AbortController();
+        pendingPC=controller;
+        const signal=controller.signal;
+        const cancel=()=>controller.abort();
+        res.once?.('close',cancel);
+        const valid=()=>!signal.aborted && token && Date.now()<expires;
+        try{
+          if(!await approve(signal)||!valid()){send(403,{error:'Conferma locale assente o scaduta'});return;}
+          const result=summary(await collect(signal));
+          if(!valid()){send(401,{error:'Sessione terminata'});return;}
+          send(200,{ok:true,result});
+        }catch{send(400,{error:'Controllo Windows non disponibile'});}
+        finally{
+          res.off?.('close',cancel);
+          busy=false;
+          pendingPC=null;
+        }
+        return;
+      }
       if(req.url!=='/execute'){send(404,{error:'Endpoint sconosciuto'});return;}
       if(busy){send(409,{error:'Esecutore occupato'});return;}
       busy=true;
@@ -46,7 +70,7 @@ export async function createHandler(config,{browserFactory,pairCode,onAudit=()=>
     }catch(e){send(400,{error:redact(e.message)});}
   };
   logPair('Codice di abbinamento (5 minuti, un solo utilizzo): '+code);
-  return {handler,close:async()=>{await engine.close();}};
+  return {handler,close:async()=>{pendingPC?.abort();await engine.close();}};
 }
 
 export async function startServer(config,options={}){
