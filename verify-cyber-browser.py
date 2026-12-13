@@ -16,7 +16,23 @@ with sync_playwright() as pw:
     p.route('**/*', local)
     p.goto('http://127.0.0.1:8809/index.html')
     p.evaluate("()=>{document.querySelector('#app').classList.remove('hidden');document.querySelector('#login').remove();window.calls=[];api=async(a,d)=>{calls.push(d);return {answer:'Prova AI'}};executorSession={};localExecutor=async(a,d)=>{calls.push(d);return {result:{content:'eval(text)',sha256:'HASH'}}}}".replace('HASH', hashlib.sha256(b'eval(text)').hexdigest()))
-    p.evaluate("document.querySelector('#cyberOpen').click()")
+    for width in [1280, 320, 390]:
+        p.set_viewport_size({'width':width, 'height':820})
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert p.locator('#toolsMenu').is_hidden()
+        p.click('#menuToggle')
+        groups = p.locator('#toolsMenu > details > summary')
+        assert groups.count() == 6
+        for group in groups.all():
+            group.click()
+            assert p.locator('#toolsMenu > details[open]').count() == 1
+        p.keyboard.press('Escape')
+        assert p.locator('#toolsMenu').is_hidden()
+        p.click('#themeSwitch')
+        assert p.evaluate("localStorage.getItem('stefano.theme') === document.documentElement.dataset.theme")
+    p.click('#menuToggle')
+    p.click('#cyberOpen')
+    assert p.locator('#toolsMenu').is_hidden()
     tab = lambda i: p.locator('#cyber nav button').nth(i).click()
     for i in [1, 0, 1, 0, 0, 1, 0, 1]:
         p.locator('#options button').nth(i).click()

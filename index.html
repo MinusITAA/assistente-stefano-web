@@ -20,34 +20,85 @@ button,select,input{border:0;border-radius:10px;padding:9px 11px;font:inherit}bu
 a.dl{display:inline-block;margin-top:7px;background:var(--g);color:#fff;text-decoration:none;padding:8px 11px;border-radius:9px;font-weight:700}
 .panel{margin:8px 0;padding:10px;background:#0f1830;border-radius:10px;display:flex;align-items:flex-start;gap:8px;line-height:1.3}.panel input{margin-top:2px;flex:0 0 auto}.login{max-width:420px;margin:12vh auto;background:var(--p);padding:22px;border-radius:18px}
 @media(max-width:900px){.grid{grid-template-columns:250px minmax(0,1fr)}}@media(max-width:780px){.grid{grid-template-columns:1fr}.side{height:auto;max-height:none}.chat{height:54vh}}
+/* Aspetto della chat e menu compatto */
+:root{color-scheme:light;--bg:#fff;--p:#fff;--p2:#f4f4f4;--t:#202020;--m:#606060;--line:#dedede;--a:#212121;--reverse:white;--error:#ae2833;--accent:#08765e}
+:root[data-theme=dark]{color-scheme:dark;--bg:#212121;--p:#292929;--p2:#343434;--t:#f3f3f3;--m:#b9b9b9;--line:#474747;--a:#fafafa;--reverse:#191919;--error:#ff9da7;--accent:#73dec0}
+body{font:15px/1.5 system-ui,sans-serif;accent-color:var(--accent)}
+button{font-weight:500}
+button:hover,summary:hover{filter:brightness(.93)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.login{border:1px solid var(--line);box-shadow:0 10px 40px #0001;width:min(92%,400px);padding:30px}
+.login h2{margin-top:0}
+.login input,.login button{width:100%;margin-bottom:10px}
+input,textarea,select{background:var(--p);color:var(--t);border:1px solid var(--line);max-width:100%}
+.primary{color:var(--reverse);background:var(--a)}
+.secondary,.panel,.top>button{background:var(--p2);color:var(--t)}
+.danger{background:transparent;color:var(--error)}
+.top{justify-content:flex-start;gap:12px}
+.top h1{font-size:18px;font-weight:400;letter-spacing:-.5px}
+#themeSwitch{margin-left:auto;background:transparent}
+#menuToggle,#themeSwitch{display:flex;align-items:center;gap:7px;min-height:42px;border-radius:22px;padding:8px 14px}
+#menuToggle:hover,#themeSwitch:hover{background:var(--line)}
+#toolsMenu{position:fixed;inset:62px auto auto max(10px,calc(50vw - 578px));margin:0;width:min(300px,94vw);height:auto;max-height:min(70dvh,560px);overscroll-behavior:contain;color:var(--t);border-color:var(--line);padding:12px;box-shadow:0 8px 40px #0002;font-size:14px}
+#toolsMenu>details>summary{list-style:none;padding:10px;border-radius:10px;font-weight:500;cursor:pointer}
+#toolsMenu>details>summary::-webkit-details-marker{display:none}
+#toolsMenu>details>summary:after{content:'⌄';float:right;color:var(--m)}
+#toolsMenu>details[open]>summary:after{transform:rotate(180deg)}
+#toolsMenu summary:hover,#toolsMenu details[open]>summary,#toolsMenu .panel{background:var(--p2)}
+#toolsMenu details[open]{margin-bottom:8px}
+#toolsMenu summary{cursor:pointer}
+#toolsMenu button{text-align:left;margin:2px 0}
+#toolsMenu #cyberOpen{background:var(--p2);color:var(--accent);font-weight:650;margin-bottom:6px}
+#toolsMenu #btnNewChat{border-top:1px solid var(--line);border-radius:0}
+#toolsMenu .danger:hover{background:var(--p2)}
+.grid{display:block;max-width:840px;margin:auto}
+.card,.bar{background:transparent;border:none}
+.chat{height:clamp(210px,calc(100dvh - 338px),900px);gap:20px;padding:16px 8px}
+.chat:empty:before{content:'Come posso aiutarti?';margin:auto;text-align:center;font-size:clamp(24px,4vw,34px);letter-spacing:-1px;font-weight:550}
+.msg{overflow-wrap:anywhere;line-height:1.65}
+.user{background:var(--p2);border-radius:22px;padding:10px 18px}
+.assistant{background:transparent;max-width:100%}
+.bar:last-child{background:var(--p);border:1px solid var(--line);border-radius:24px;box-shadow:0 3px 12px #0001;margin:4px;padding:12px}
+#input::placeholder{color:var(--m)}
+#input{border:none;background:transparent;min-height:62px;font-size:16px}
+#btnSend,#btnAttach,#btnToolSelector{border-radius:24px;padding:9px 16px}
+#btnSend{margin-left:auto;order:1}
+#autoJobStatus,.download{color:var(--t);background:var(--p2)!important;border-color:var(--line)}
+#app #cyber{background:var(--p);color:var(--t);border-color:var(--line)}
+#app #cyber section,#app #cyber button{background:var(--p2);color:var(--t)}
+#app #cyber h3{color:var(--accent)}
+#app #cyber section button,#app #cyber button[aria-pressed=true]{background:var(--a);color:var(--reverse)}
+#app #cyber :focus-visible{outline-color:var(--accent)}
+@media(max-width:540px){
+ .top{gap:6px}.top h1{font-size:15px}
+ #themeSwitch,#menuToggle{font-size:13px;padding:7px}
+ .bar:last-child .row>.small{display:none}
+ .app{padding:9px}.chat{padding:10px 2px}
+}
 </style>
 </head>
 <body>
 <div id="login" class="login">
-<h2>🤖 Assistente Stefano FULL</h2><input id="pw" type="password" placeholder="Password">
+<h2>Assistente Stefano</h2><input id="pw" type="password" placeholder="Password">
 <button id="btnLogin" class="primary" type="button">Entra</button><div id="loginErr" class="small"></div>
 </div>
 
 <div id="app" class="app hidden">
-<div class="top"><h1>🤖 Assistente Stefano FULL 2.18.2 TEST LAB</h1><div class="badge">FreeLLMAPI • AI Router • Autonomous Jobs • multi-agent • sandbox</div></div>
-<div id="uiStatus" class="small" style="margin:0 0 8px 4px">Interfaccia pronta.</div>
-<div id="autoJobStatus" class="small hidden" style="margin:0 0 8px 4px;padding:8px 10px;background:#111a31;border-radius:9px"></div>
-<div class="grid">
-<aside class="side">
-  <div class="small">Modalità</div>
+<header class="top">
+<button id="menuToggle" type="button" popovertarget="toolsMenu" aria-controls="toolsMenu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9"/></svg>Menu</button>
+<aside class="side" id="toolsMenu" popover="auto" aria-label="Strumenti">
+  <label class="small" for="mode">Modalità</label>
   <select id="mode">
     <option value="auto">Auto</option><option value="general">Generale</option>
     <option value="developer">Developer</option><option value="graphics">Grafica/Volantini</option>
     <option value="admin">Amministrazione</option><option value="commercial">Commerciale</option>
     <option value="research">Ricerca</option><option value="security">Cybersecurity</option>
   </select>
+  <button id="cyberOpen" type="button" class="primary">Cybersecurity Agent</button>
+<details name="toolsGroup"><summary>Assistente e squadra AI</summary>
   <label class="panel"><input id="deep" type="checkbox"><span><b>Deep mode</b><br><span class="small">Planner + reviewer</span></span></label>
   <label class="panel"><input id="smartAuto" type="checkbox" checked><span><b>Esecuzione intelligente</b><br><span class="small">Sceglie il flusso e controlla i file; prova una correzione se serve</span></span></label>
   <label class="panel"><input id="autonomous" type="checkbox"><span><b>Autonomous mode</b><br><span class="small">Planner + 3 agenti + reviewer • job separati</span></span></label>
-  <details class="panel" style="display:block"><summary>Esecutore locale</summary><a class="dl" href="assistente-stefano-executor.zip" download>Scarica esecutore 0.1.4</a><div class="small">Per aggiornare conserva workspace e config.json, sostituisci i file del programma e riavvia Start-Executor.cmd.</div><div class="small">Cartella dedicata e browser separato. Avvia il programma locale e inserisci qui il codice temporaneo.</div><input id="executorCode" type="password" autocomplete="off" placeholder="Codice di abbinamento"><button id="btnLabDemo" type="button">Prova test e anteprima</button><button id="btnExecutorPreview" type="button">Anteprima del primo passo</button><button id="btnExecutorConnect" type="button">Collega esecutore</button><button id="btnExecutorDisconnect" type="button">Scollega</button><label><input id="useExecutor" type="checkbox"> Usa esecutore per questa richiesta</label><div id="executorStatus" class="small">Non collegato</div><button id="btnExecutorStop" type="button">Ferma dopo il passo corrente</button></details>
-  <label for="executorPort" class="small">Porta esecutore (prima del collegamento)</label><select id="executorPort"><option value="8788">8788 — esecutore aggiornato</option><option value="8787">8787 — versione precedente</option></select>
-  <button id="cyberOpen" type="button" class="primary">Cybersecurity Agent</button>
-  <details class="panel" style="display:block"><summary>Laboratorio file</summary><div class="small">Test e anteprime senza AI. I file scelti restano in questa scheda. Massimo 10 file JavaScript, 200 KB complessivi; HTML autonomo fino a 200 KB.</div><button id="btnLabFiles" type="button">Scegli file JavaScript</button><input id="labFiles" type="file" accept=".js,.cjs" multiple class="hidden"><label for="labEntry" class="small">File di test da eseguire</label><select id="labEntry" aria-label="File di test da eseguire" disabled></select><button id="btnLabRun" type="button" disabled>Esegui test sui file</button><button id="btnLabHTML" type="button">Apri anteprima HTML</button><input id="labHTML" type="file" accept=".html,.htm" class="hidden"><div id="labFileStatus" class="small" role="status">Nessun file scelto.</div></details>
   <div class="small">Squadra AI</div>
   <select id="team">
     <option value="auto" selected>✨ Auto — scegli la squadra</option>
@@ -59,37 +110,56 @@ a.dl{display:inline-block;margin-top:7px;background:var(--g);color:#fff;text-dec
     <option value="admin">Admin</option>
     <option value="trading">Trading Analyst</option><option value="security">Cybersecurity</option>
   </select>
-  <label class="panel"><input id="saveLib" type="checkbox"><span><b>Salva allegati</b><br><span class="small">Aggiungili alla libreria del progetto</span></span></label>
-
+  <button id="btnAgents" class="secondary" type="button">🤖 Squadra AI</button>
+  <button id="btnAutoRuns" class="secondary" type="button">🤖 Esecuzioni autonome</button>
+</details>
+<details name="toolsGroup"><summary>Progetti e attività</summary>
   <div class="small">Progetto attivo</div>
   <select id="project"><option value="">Nessun progetto</option></select>
   <div id="activeProjectLabel" class="small" style="margin:2px 4px 8px">Nessun progetto selezionato</div>
   <button id="btnNewProject" class="secondary" type="button">+ Nuovo progetto</button>
   <button id="btnTasks" class="secondary" type="button">☑ Attività</button>
   <button id="btnNewTask" class="secondary" type="button">+ Nuova attività</button>
+</details>
+<details name="toolsGroup"><summary>Libreria e memoria</summary>
+  <label class="panel"><input id="saveLib" type="checkbox"><span><b>Salva allegati</b><br><span class="small">Aggiungili alla libreria del progetto</span></span></label>
   <button id="btnLibrary" class="secondary" type="button">📚 Libreria</button>
   <button id="btnMemories" class="secondary" type="button">🧠 Memorie</button>
   <button id="btnStrategies" class="secondary" type="button">📈 Strategie apprese</button>
-  <button id="btnSearchPhoto" class="secondary" type="button">🔎 Cerca foto online</button>
-  <label class="panel"><input id="autoPhoto" type="checkbox" checked><span><b>Foto online automatiche</b><br><span class="small">Cerca il prodotto quando non alleghi foto</span></span></label>
-  <button id="btnGraphicsStudio" class="secondary" type="button">🎨 Graphics Studio</button>
-  <button id="btnAgents" class="secondary" type="button">🤖 Squadra AI</button>
-  <button id="btnAutoRuns" class="secondary" type="button">🤖 Esecuzioni autonome</button>
-  <button id="btnDeliveryCheck" class="secondary" type="button">🧰 Controlla e correggi file</button>
-  <button id="btnSecurityAudit" class="secondary" type="button">🛡️ Audit sicurezza codice</button>
-  <button id="btnSelfAudit" class="secondary" type="button">🧪 Auto-audit</button>
-  <button id="btnImprovements" class="secondary" type="button">🛠 Proposte miglioramento</button>
-  <button id="btnHealth" class="secondary" type="button">🩺 Stato sistema</button>
   <label for="webTopic" class="small">Argomento da ricercare e conservare</label>
   <input id="webTopic" type="text" maxlength="600" placeholder="Es. test JavaScript con Node.js">
   <button id="btnWebLearn" class="secondary" type="button">🌐 Ricerca e memoria web</button>
   <button id="btnWebRefresh" class="secondary" type="button">Aggiorna fonti web</button>
+</details>
+<details name="toolsGroup"><summary>Foto e grafica</summary>
+  <button id="btnSearchPhoto" class="secondary" type="button">🔎 Cerca foto online</button>
+  <label class="panel"><input id="autoPhoto" type="checkbox" checked><span><b>Foto online automatiche</b><br><span class="small">Cerca il prodotto quando non alleghi foto</span></span></label>
+  <button id="btnGraphicsStudio" class="secondary" type="button">🎨 Graphics Studio</button>
+</details>
+<details name="toolsGroup"><summary>File ed esecutore</summary>
+  <label for="executorPort" class="small">Porta esecutore (prima del collegamento)</label><select id="executorPort"><option value="8788">8788 — esecutore aggiornato</option><option value="8787">8787 — versione precedente</option></select>
+  <details class="panel" style="display:block"><summary>Esecutore locale</summary><a class="dl" href="assistente-stefano-executor.zip" download>Scarica esecutore 0.1.4</a><div class="small">Per aggiornare conserva workspace e config.json, sostituisci i file del programma e riavvia Start-Executor.cmd.</div><div class="small">Cartella dedicata e browser separato. Avvia il programma locale e inserisci qui il codice temporaneo.</div><input id="executorCode" type="password" autocomplete="off" placeholder="Codice di abbinamento"><button id="btnLabDemo" type="button">Prova test e anteprima</button><button id="btnExecutorPreview" type="button">Anteprima del primo passo</button><button id="btnExecutorConnect" type="button">Collega esecutore</button><button id="btnExecutorDisconnect" type="button">Scollega</button><label><input id="useExecutor" type="checkbox"> Usa esecutore per questa richiesta</label><div id="executorStatus" class="small">Non collegato</div><button id="btnExecutorStop" type="button">Ferma dopo il passo corrente</button></details>
+  <details class="panel" style="display:block"><summary>Laboratorio file</summary><div class="small">Test e anteprime senza AI. I file scelti restano in questa scheda. Massimo 10 file JavaScript, 200 KB complessivi; HTML autonomo fino a 200 KB.</div><button id="btnLabFiles" type="button">Scegli file JavaScript</button><input id="labFiles" type="file" accept=".js,.cjs" multiple class="hidden"><label for="labEntry" class="small">File di test da eseguire</label><select id="labEntry" aria-label="File di test da eseguire" disabled></select><button id="btnLabRun" type="button" disabled>Esegui test sui file</button><button id="btnLabHTML" type="button">Apri anteprima HTML</button><input id="labHTML" type="file" accept=".html,.htm" class="hidden"><div id="labFileStatus" class="small" role="status">Nessun file scelto.</div></details>
+  <button id="btnDeliveryCheck" class="secondary" type="button">🧰 Controlla e correggi file</button>
+</details>
+<details name="toolsGroup"><summary>Sicurezza e sistema</summary>
+  <button id="btnSecurityAudit" class="secondary" type="button">🛡️ Audit sicurezza codice</button>
+  <button id="btnSelfAudit" class="secondary" type="button">🧪 Auto-audit</button>
+  <button id="btnImprovements" class="secondary" type="button">🛠 Proposte miglioramento</button>
+  <button id="btnHealth" class="secondary" type="button">🩺 Stato sistema</button>
   <button id="btnRouter" class="secondary" type="button">🌐 Stato AI Router</button>
-  <button id="btnNewChat" class="danger" type="button">Nuova conversazione</button>
-  <button id="btnLogout" class="danger" type="button">Esci</button>
-  <div class="panel small">FULL 2.18.2 TEST LAB: FULL 2.18.2 TEST LAB: Autonomous Jobs separati, sandbox, memoria progetto e generazione multi-file consolidate.</div>
+  <div class="panel small">FULL 2.18.2 TEST LAB: Autonomous Jobs separati, sandbox, memoria progetto e generazione multi-file consolidate.</div>
   <div class="panel small">Sandbox locale: Python/JavaScript/HTML. Email, calendario e trading richiedono connettori separati.</div>
+</details>
+  <button id="btnNewChat" class="danger" type="button">Cancella conversazione</button>
+  <button id="btnLogout" class="danger" type="button">Esci</button>
 </aside>
+<h1>Assistente <strong>Stefano</strong></h1>
+<button id="themeSwitch" type="button" aria-label="Tema scuro"></button>
+</header>
+<div id="uiStatus" class="small" style="margin:0 0 8px 4px">Interfaccia pronta.</div>
+<div id="autoJobStatus" class="small hidden" style="margin:0 0 8px 4px;padding:8px 10px;background:#111a31;border-radius:9px"></div>
+<div class="grid">
 
 <main class="card">
 <div id="chat" class="chat"></div>
@@ -113,6 +183,29 @@ a.dl{display:inline-block;margin-top:7px;background:var(--g);color:#fff;text-dec
 </main>
 </div>
 </div>
+
+<script>
+(()=>{
+ const menu=document.getElementById('toolsMenu');
+ const theme=document.getElementById('themeSwitch');
+ function paint(dark){
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  theme.textContent=dark?'☀ Chiaro':'☾ Scuro';
+  theme.setAttribute('aria-label',dark?'Passa al tema chiaro':'Passa al tema scuro');
+ }
+ let saved;
+ try{saved=localStorage.getItem('stefano.theme');}catch{}
+ paint(saved?saved==='dark':matchMedia('(prefers-color-scheme: dark)').matches);
+ theme.onclick=()=>{
+  paint(document.documentElement.dataset.theme!=='dark');
+  try{localStorage.setItem('stefano.theme',document.documentElement.dataset.theme);}catch{}
+ };
+ menu.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(button && !button.closest('.panel') && menu.matches(':popover-open'))menu.hidePopover();
+ },true);
+})();
+</script>
 
 <script defer src="cyber.js?v=3"></script>
 <script src="executor-lab.js?v=2.18"></script>
@@ -1637,7 +1730,7 @@ function setStatus(msg, isError=false){
   const el=$('uiStatus');
   if(!el) return;
   el.textContent=msg;
-  el.style.color=isError?'#ff9aa9':'#9eabc9';
+  el.style.color=isError?'var(--error)':'var(--m)';
 }
 
 function safeBind(id,event,handler){
@@ -1711,7 +1804,7 @@ function bindUI(){
     }
   });
 
-  setStatus('Interfaccia FULL 2.18.2 TEST LAB pronta.');
+  setStatus('Pronto a rispondere.');
 }
 
 document.addEventListener('DOMContentLoaded', async ()=>{
