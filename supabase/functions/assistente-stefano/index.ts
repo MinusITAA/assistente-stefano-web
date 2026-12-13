@@ -2507,7 +2507,7 @@ Deno.serve(async(req)=>{
     const action=body.action;
 
     if(action==="cyber_tutor"){
-      const topics=["messaggi ingannevoli","protezione degli accessi","aggiornamenti","copie di sicurezza"];
+      const topics=["messaggi ingannevoli","accessi sicuri","aggiornamenti","copie di sicurezza","privacy delle app","condivisione dei file","dispositivi smarriti","recupero di un account"];
       const questions=["Spiegamelo con una similitudine","Fammi un esempio quotidiano","Quali errori posso evitare?"];
       const {topic,question}=body;
       if(!Number.isInteger(topic)||!Number.isInteger(question)||!topics[topic]||!questions[question])

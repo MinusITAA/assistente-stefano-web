@@ -4,12 +4,19 @@ const lessons=[
  ['Messaggi ingannevoli','Un messaggio può imitare la banca. Se mette fretta, fermati. Apri tu l’app ufficiale per verificare la richiesta.','«Conto bloccato, clicca subito». Cosa fai?', ['Seguo il collegamento','Controllo dall’app della banca'],1],
  ['Accessi sicuri','Usa una password diversa per ogni servizio e un gestore per custodirla. Attiva il secondo fattore, una conferma aggiuntiva che solo tu puoi dare.','Ricevi una richiesta di accesso che non hai iniziato.', ['La rifiuto e controllo il mio account','La approvo per farla sparire'],0],
  ['Aggiornamenti','Gli aggiornamenti correggono difetti che possono esporre i dati. Attiva quelli automatici nelle impostazioni del dispositivo.','Una pubblicità offre un aggiornamento urgente.', ['Scarico dalla pubblicità','Verifico nelle impostazioni'],1],
- ['Copie di sicurezza','Una copia separata protegge i tuoi file anche se il computer si rompe. Conservane una scollegata e prova periodicamente il recupero.','Come verifichi la copia?', ['Ripristino un documento in una cartella di prova','Controllo solo la data'],0]
+ ['Copie di sicurezza','Una copia separata protegge i tuoi file anche se il computer si rompe. Conservane una scollegata e prova periodicamente il recupero.','Come verifichi la copia?', ['Ripristino un documento in una cartella di prova','Controllo solo la data'],0],
+ ['Privacy delle app','Ogni permesso apre una porta ai tuoi dati. Per esempio, una mappa può usare la posizione solo mentre la consulti. Revoca dalle impostazioni i permessi inutili.','Una calcolatrice chiede la rubrica.',['Nego il permesso','Concedo tutto'],0],
+ ['Condivisione dei file','Un link pubblico può essere inoltrato. Per un documento personale scegli i destinatari per nome, limita i permessi e revocali a lavoro finito.','Un collega deve soltanto leggere il documento.',['Link pubblico modificabile','Invito personale in sola lettura'],1],
+ ['Dispositivi smarriti','Imposta un blocco automatico e conserva separatamente i dati di recupero. In caso di perdita usa il servizio ufficiale del produttore da un dispositivo fidato.','Perdi il telefono aziendale.',['Avviso subito il referente e richiedo il blocco','Aspetto la prossima settimana'],0],
+ ['Recupero di un account','Se sospetti un accesso estraneo, apri direttamente il servizio da un dispositivo fidato. Cambia la password, chiudi le sessioni sconosciute e verifica i recapiti di recupero.','Hai già cambiato la password. Cosa controlli ora?',['Solo la foto del profilo','Dispositivi collegati e recapiti di recupero'],1]
 ];
 const checks=[
  ['Il secondo fattore è attivo?', 'Alta','Attiva la conferma in due passaggi e conserva i codici di recupero in un posto sicuro.'],
  ['Gli aggiornamenti di sicurezza sono installati?', 'Alta','Controlla gli aggiornamenti nelle impostazioni e installa le correzioni ufficiali.'],
- ['Hai provato a recuperare una copia separata?', 'Media','Ripristina un file di prova senza sovrascrivere gli originali.']
+ ['Hai provato a recuperare una copia separata?', 'Media','Ripristina un file di prova senza sovrascrivere gli originali.'],
+ ['I permessi delle app sono limitati al necessario?', 'Media','Revoca gli accessi inutili a posizione, microfono e contatti.'],
+ ['I documenti riservati sono accessibili solo ai destinatari previsti?', 'Alta','Rimuovi i collegamenti pubblici e controlla i destinatari.'],
+ ['È attivo il blocco automatico dello schermo?', 'Media','Imposta un codice personale e un intervallo breve di blocco.']
 ];
 const rules=[
  [/\b(?:password|api_?key|token|secret)\s*[:=]\s*["'`][^"'\x60]+["'`]/i,'Alta','Possibile segreto nel codice','Sposta il valore in un archivio protetto e sostituiscilo se era reale.'],
@@ -27,28 +34,31 @@ function audit(code){
  return findings;
 }
 function assess(values){
- if(values.length!==checks.length||values.some(v=>!['si','no','incerto'].includes(v))) throw Error('Rispondi a tutte le domande.');
- return checks.flatMap(([label,level,fix],i)=>values[i]==='si'?[]:[[values[i]==='no'?level:'Da verificare',label,fix]]);
+ if(!Array.isArray(values)||values.length!==checks.length||values.some(v=>!['si','no','incerto','na'].includes(v))) throw Error('Rispondi a tutte le domande.');
+ if(values.every(v=>v==='na')) throw Error('Scegli almeno una voce applicabile.');
+ return checks.flatMap(([label,level,fix],i)=>['si','na'].includes(values[i])?[]:[[values[i]==='no'?level:'Da verificare',label,fix]]);
 }
 function report(scope,method,rows){
  const count=rows.filter(r=>r[0]==='Alta').length;
  return ['STEFANO  /  RAPPORTO DI SICUREZZA',new Date().toLocaleString('it-IT'), 'Ambito autorizzato · '+scope,method,
  'Rilievi · '+rows.length+'   |   Priorità alta · '+count,
- ...rows.slice(0,100).map(([level,title,fix],i)=>(i+1)+'. '+level+' — '+title+'\nAzione consigliata · '+fix),
+ ...[...rows].sort((a,b)=>['Alta','Media','Da verificare'].indexOf(a[0])-['Alta','Media','Da verificare'].indexOf(b[0])).slice(0,100).map(([level,title,fix],i)=>(i+1)+'. '+level+' — '+title+'\nAzione consigliata · '+fix),
  rows.length>100?'Sono mostrati i primi 100 rilievi. Ripeti dopo le correzioni.':'',
  'Limiti · Verifica indicativa, con possibili omissioni e falsi positivi. Anche in assenza di rilievi la sicurezza non è garantita.',
  'Passo successivo · Conferma i risultati, affronta prima le priorità alte e ripeti la verifica.'].filter(Boolean).join('\n\n');
 }
-if(typeof document==='undefined'){module.exports={audit,assess,report};return;}
+if(typeof document==='undefined'){module.exports={audit,assess,report,lessons,checks};return;}
 const dialog=document.createElement('dialog');
 dialog.id='cyber';
 dialog.setAttribute('aria-label','Cybersecurity Agent');
 document.getElementById('app').append(dialog);
-const names=['Cybersecurity Academy','AI Tutor','Security Lab','Security Analyst','Code Auditor','Report Center'];
+const names=['Corso','Tutor AI','Laboratorio','Valuta le protezioni','Controlla codice','Rapporti'];
 dialog.innerHTML=`
 <style>
 #cyber{width:min(820px,94vw);max-height:90dvh;box-sizing:border-box;background:#101b30;color:#f3f7ff;border:1px solid #426080;border-radius:20px;padding:clamp(14px,3vw,30px);line-height:1.55}
 #cyber::backdrop{background:#02091acc}
+#cyber [hidden]{display:none!important}
+#cyber :focus-visible{outline:3px solid #ffdc80;outline-offset:2px}
 #cyber nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;margin:18px 0}
 #cyber button{width:auto;margin:2px;padding:10px;border-radius:10px;background:#233754;color:white;cursor:pointer}
 #cyber button:hover,#cyber [aria-pressed=true]{background:#78e4cd;color:#09233a}
@@ -62,18 +72,21 @@ dialog.innerHTML=`
 </style>
 <button style="float:right" id="exit">Chiudi</button><strong>Cybersecurity Agent</strong>
 <nav>${names.map(n=>'<button>'+n+'</button>').join('')}</nav>
-<section><h3 id="step"></h3><progress max="4"></progress><p id="lesson"></p><strong id="quiz"></strong><div id="options"></div><output id="feedback"></output><button id="restart">Ricomincia</button></section>
+<section><h3 id="step"></h3><progress aria-label="Lezioni completate" max="${lessons.length}"></progress><p id="lesson"></p><strong id="quiz"></strong><div id="options"></div><output id="feedback"></output><button id="help">Spiegami questa lezione</button><button id="restart">Ricomincia</button></section>
 <section><h3>Chiedi a Stefano</h3>
 <label>Argomento<select id="topic">${lessons.map(l=>'<option>'+l[0]+'</option>').join('')}</select></label>
 <label>Domanda<select id="question"><option>Spiegamelo con una similitudine</option><option>Fammi un esempio quotidiano</option><option>Quali errori posso evitare?</option></select></label>
 <p>Invio al servizio AI solo le due scelte. Verifica sempre i consigli.</p><button id="ask">Chiedi al tutor</button><output id="answer"></output></section>
-<section><h3>Laboratorio isolato · Permessi dei documenti</h3>
+<section><h3>Laboratorio isolato</h3>
+<label>Esercitazione<select id="exercise"><option>Permessi dei documenti</option><option>Recupero delle copie</option><option>Privacy della posizione</option></select></label>
+<div id="diary">
 <p>In questo archivio immaginario solo il proprietario può leggere il diario. Tutti possono leggere gli avvisi. Scegli una regola e prova tre accessi simulati senza rete.</p>
 <select aria-label="Regola" id="policy"><option>Tutti leggono tutto</option><option>Solo il proprietario legge il diario, avvisi pubblici</option><option>Nessuno legge nulla</option></select>
+</div><div id="simulation" hidden><p id="scenario"></p><label>La tua scelta<select id="choice"></select></label></div>
 <button id="run">Prova la regola</button><output id="result"></output></section>
 <section><h3>Valuta le protezioni</h3><p>Autovalutazione guidata, senza collegarsi al sistema. Scegli un nome di fantasia.</p>
 <label>Dispositivo o account<input id="scope" maxlength="60" placeholder="PC di casa"></label>
-${checks.map(([q])=>'<label>'+q+'<select><option value="">Scegli…</option><option value="si">Sì</option><option value="no">No</option><option value="incerto">Non lo so</option></select></label>').join('')}
+${checks.map(([q])=>'<label>'+q+'<select><option value="">Scegli…</option><option value="si">Sì</option><option value="no">No</option><option value="incerto">Non lo so</option><option value="na">Non applicabile</option></select></label>').join('')}
 <label><input type="checkbox" id="allow"> Ho l’autorizzazione esplicita a valutare questo sistema.</label>
 <button id="evaluate">Crea la valutazione</button><output id="status"></output></section>
 <section><h3>Controlla codice JavaScript</h3>
@@ -82,7 +95,9 @@ ${checks.map(([q])=>'<label>'+q+'<select><option value="">Scegli…</option><opt
 <label>File Windows<input id="path" placeholder="esempio.js"></label>
 <label><input type="checkbox" id="permit"> Ho l’autorizzazione esplicita a controllare questo codice.</label>
 <button id="paste">Controlla il testo</button><button id="read">Leggi e controlla il file</button><output id="notice"></output></section>
-<section><h3>Ultimo rapporto della sessione</h3><button id="save" hidden>Scarica rapporto (.txt)</button><pre id="report">Completa una valutazione o un controllo del codice.</pre></section>`;
+<section><h3>Rapporti della sessione</h3><p>Conservo in memoria gli ultimi cinque rapporti fino al ricaricamento della pagina.</p>
+<label>Rapporto<select id="historyList" disabled></select></label>
+<button id="printReport" hidden>Stampa o salva in PDF</button><button id="clearReports" hidden>Cancella rapporti</button><button id="save" hidden>Scarica rapporto (.txt)</button><output id="printHint"></output><pre id="report">Completa una valutazione o un controllo del codice.</pre></section>`;
 const get=id=>dialog.querySelector('#'+id);
 const tabs=[...dialog.querySelectorAll('nav button')];
 const panels=[...dialog.querySelectorAll('section')];
@@ -93,16 +108,21 @@ function show(index){
 tabs.forEach((b,i)=>b.onclick=()=>show(i));
 show(0);
 document.getElementById('cyberOpen').onclick=()=>dialog.showModal();
+dialog.addEventListener('close',()=>{
+ get('permit').checked=get('allow').checked=false;
+ get('source').value=get('path').value='';
+});
 get('exit').onclick=()=>dialog.close();
 function teach(i){
  const done=i===lessons.length;
  const [title,body,q,options,correct]=lessons[i]||['Percorso completato','Ora prova il laboratorio sui permessi.','',[]];
- get('step').textContent=done?title:(i+1)+' di 4 · '+title;
+ get('step').textContent=done?title:(i+1)+' di '+lessons.length+' · '+title;
  dialog.querySelector('progress').value=i;
  get('lesson').textContent=body;
  get('quiz').textContent=q;
  get('restart').hidden=!done;
- get('topic').selectedIndex=Math.min(i,3);
+ get('help').hidden=done;
+ get('topic').selectedIndex=Math.min(i,lessons.length-1);
  get('options').replaceChildren();
  options.forEach((label,j)=>{
   const button=document.createElement('button');
@@ -116,48 +136,111 @@ function teach(i){
 }
 get('restart').onclick=()=>{localStorage.removeItem('cyber.step');get('feedback').textContent='';teach(0);};
 const saved=Number(localStorage.getItem("cyber.step"));
-teach(Number.isInteger(saved)&&saved>=0&&saved<=4?saved:0);
+teach(Number.isInteger(saved)&&saved>=0&&saved<=lessons.length?saved:0);
+get('help').onclick=()=>show(1);
 get('ask').onclick=async()=>{
  const topic=get('topic').selectedIndex,question=get('question').selectedIndex;
- get('ask').disabled=true;
+ get('topic').disabled=get('question').disabled=get('ask').disabled=true;
  get('answer').textContent='Stefano sta preparando la risposta…';
  try{
   const {answer}=await api('cyber_tutor',{topic,question},{signal:AbortSignal.timeout(45000)});
   if(!answer)throw Error();
   get('answer').textContent=lessons[topic][0]+' · '+answer;
  }catch{get('answer').textContent='Tutor AI non disponibile. Ripasso locale · '+lessons[topic][1];}
- finally{get('ask').disabled=false;}
+ finally{get('topic').disabled=get('question').disabled=get('ask').disabled=false;}
+};
+const simulations=[
+ {prompt:'Hai cancellato una foto. Hai una copia di ieri e altre foto più recenti. Recupera la foto senza perdere le nuove.',
+  choices:['Ripristino tutto sopra gli originali','Recupero la foto in una cartella separata e la verifico','Cancello la copia'],
+  outcomes:[[true,false],[true,true],[false,true]],tests:['Foto recuperata','Nuove foto conservate'],
+  hint:'Usa una cartella separata per il recupero.'},
+ {prompt:'La mappa deve conoscere la posizione solo durante il viaggio. Scegli il permesso più adatto.',
+  choices:['Sempre','Mai','Solo durante l’uso'],outcomes:[[true,false],[false,true],[true,true]],
+  tests:['Navigazione disponibile','Posizione privata ad app chiusa'],hint:'Limita il permesso ai momenti in cui usi la mappa.'}
+];
+get('exercise').onchange=()=>{
+ const exercise=simulations[get('exercise').selectedIndex-1];
+ get('diary').hidden=!!exercise;
+ get('simulation').hidden=!exercise;
+ get('result').textContent='';
+ if(exercise){
+  get('scenario').textContent=exercise.prompt;
+  get('choice').replaceChildren(...exercise.choices.map(label=>new Option(label)));
+ }
 };
 let lab;
 get('run').onclick=async()=>{
  const rule=['true','publicDoc || owner','false'][get('policy').selectedIndex];
- get('run').disabled=true;
+ const exercise=simulations[get('exercise').selectedIndex-1];
+ const controls=['exercise','choice','policy','run'].map(get);
+ controls.forEach(c=>c.disabled=true);
+ get('result').textContent='Prova in corso…';
  try{
   lab??=new StefanoLab(panels[2]);
-  const code=`const test=require('node:test'),assert=require('node:assert/strict');
+  const code=exercise ?
+   "const test=require('node:test'),assert=require('node:assert/strict');"+
+   exercise.tests.map((name,i)=>'test('+JSON.stringify(name)+',()=>assert.equal('+exercise.outcomes[get('choice').selectedIndex][i]+',true));').join('\n')
+   : `const test=require('node:test'),assert=require('node:assert/strict');
    const read=(publicDoc,owner)=>${rule};
    test('Diario privato',()=>assert.equal(read(false,false),false));
    test('Avviso pubblico',()=>assert.equal(read(true,false),true));
    test('Proprietario',()=>assert.equal(read(false,true),true));`;
   const r=await lab.test({'test.js':code},'test.js');
-  if(r.total!==3)throw Error();
+  if(r.total!==(exercise?exercise.tests.length:3))throw Error();
   get('result').textContent=r.tests.map(t=>t.name+' · '+(t.passed?'corretto':'da correggere')).join('\n')+
-   (r.passed?'\nOttimo! Ogni persona ha solo i permessi necessari.':'\nRiprova. Proteggi il diario lasciando accessibili gli avvisi.');
+   (r.passed?'\nOttimo! Tutte le condizioni sono soddisfatte.':'\nRiprova. '+(exercise?.hint||'Proteggi il diario lasciando accessibili gli avvisi.'));
  }catch{get('result').textContent='Prova interrotta. Ricarica il laboratorio.';}
- finally{get('run').disabled=false;}
+ finally{controls.forEach(c=>c.disabled=false);}
 };
-function publish(...args){
- get('report').textContent=report(...args);
- get('save').hidden=false;
+const historyList=get('historyList');
+const reports=[];
+function renderReports(){
+ const empty=!reports.length;
+ historyList.disabled=empty;
+ for(const id of ['save','printReport','clearReports'])get(id).hidden=empty;
+ get('report').textContent=reports[historyList.selectedIndex]?.text||'Completa una valutazione o un controllo del codice.';
+}
+historyList.onchange=renderReports;
+get('clearReports').onclick=()=>{
+ reports.length=0;
+ historyList.replaceChildren();
+ renderReports();
+};
+get('printReport').onclick=()=>{
+ const page=window.open('','_blank');
+ if(!page){get('printHint').textContent='Consenti le finestre a comparsa o scarica il testo.';return;}
+ page.opener=null;
+ const doc=page.document;
+ doc.title='Rapporto di sicurezza';
+ doc.documentElement.lang='it';
+ const style=doc.createElement('style');
+ style.textContent='@page{size:A4;margin:18mm}body{max-width:740px;margin:auto;color:#142c46;font:11pt/1.5 Arial}h1{font-size:17pt;border-bottom:3px solid #148477}p{white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid}';
+ doc.head.append(style);
+ get('report').textContent.split('\n\n').forEach((part,i)=>{
+  const block=doc.createElement(i?'p':'h1');
+  block.textContent=part;
+  doc.body.append(block);
+ });
+ page.print();
+};
+function publish(scope,method,rows){
+ reports.unshift({label:new Date().toLocaleTimeString('it-IT')+' · '+scope.slice(0,40),text:report(scope,method,rows)});
+ if(reports.length>5)reports.pop();
+ historyList.replaceChildren(...reports.map(r=>new Option(r.label)));
+ historyList.selectedIndex=0;
+ renderReports();
  show(5);
 }
-get('scope').oninput=()=>get('allow').checked=false;
+panels[3].oninput=e=>{if(e.target!==get('allow'))get('allow').checked=false;};
+
 get('evaluate').onclick=()=>{
  const scope=get('scope').value.trim();
  if(!scope||!get('allow').checked){get('status').textContent='Indica il sistema e conferma l’autorizzazione.';return;}
  try{
-  const rows=assess([...panels[3].querySelectorAll('select')].map(s=>s.value));
-  publish(scope,'Autovalutazione dichiarata · secondo fattore, aggiornamenti, recupero dati. Nessuna scansione.',rows);
+  const values=[...panels[3].querySelectorAll('select')].map(s=>s.value);
+  const rows=assess(values);
+  const summary=checks.map(([q],i)=>q+' — '+({si:'Sì',no:'No',incerto:'Non lo so',na:'Non applicabile'})[values[i]]).join('\n');
+  publish(scope,'Autovalutazione dichiarata · Nessuna scansione.\n'+summary,rows);
   get('status').textContent='';
   get('allow').checked=false;
  }catch(e){get('status').textContent=e.message;}
