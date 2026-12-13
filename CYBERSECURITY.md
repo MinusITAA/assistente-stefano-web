@@ -22,3 +22,11 @@ Con Python 3.9 o successivo, Playwright e Chromium installati, esegui `python ve
 ## Verifica file reali
 
 Scegli **Verifica file** e seleziona due file distinti, oppure un download e la sua impronta SHA-256 ufficiale. Il browser non può distinguere due percorsi identici. Usa la copia in una cartella diversa. Il controllo legge soltanto file autorizzati non vuoti fino a 32 MiB, senza eseguirli. Il rapporto include le impronte, che possono identificare un file noto. Verifica anche il ripristino del backup. Una differenza può dipendere da versioni diverse.
+
+## Controllo PC e modifiche ai file
+
+In **Controllo PC** scarica Controllo-Stefano.ps1 ed eseguilo solo sul PC autorizzato, senza privilegi aggiuntivi. Se la politica di Windows impedisce l’avvio, non modificarla. Lo script è separato dall’esecutore e scrive un nuovo JSON nella propria cartella. Evita cartelle condivise o sincronizzate. Il riepilogo resta sul disco finché lo elimini. Importalo nella scheda per ottenere il rapporto. Non servono Supabase o il collegamento dell’esecutore.
+
+Il rapporto segnala dati più vecchi di 24 ore, definizioni più vecchie di sette giorni e profili firewall inattivi. Le soglie sono indicative. Gli eventi di sistema sono conteggiati nelle 24 ore precedenti alla raccolta. Oltre 1000 eventi o in caso di errore di accesso i conteggi risultano indisponibili. Il JSON non è firmato. Usare solo riepiloghi generati personalmente.
+
+In **Modifiche file** registra un riferimento da una copia fidata. Riseleziona il file dopo un aggiornamento e confrontalo. Il nome e l’impronta restano nella scheda fino alla cancellazione del riferimento o al ricaricamento. I rapporti con le impronte si cancellano separatamente. Non ci sono controlli in background.
