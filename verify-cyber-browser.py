@@ -1,0 +1,91 @@
+from playwright.sync_api import sync_playwright
+import pathlib, hashlib, shutil
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path=shutil.which('chromium'))
+    p = b.new_page(viewport={'width': 390, 'height': 820})
+    p.set_default_timeout(2500)
+    p.on('pageerror', lambda e: print(e))
+
+    def local(route):
+        root = 'http://127.0.0.1:8809/'
+        if route.request.url.startswith(root):
+            name = route.request.url[len(root):].split('?')[0]
+            if name in ['index.html', 'cyber.js', 'executor-lab.js', 'learning-memory-ui.js', 'learning-evidence.js']:
+                return route.fulfill(path=pathlib.Path(__file__).parent / name)
+        route.abort()
+    p.route('**/*', local)
+    p.goto('http://127.0.0.1:8809/index.html')
+    p.evaluate("()=>{document.querySelector('#app').classList.remove('hidden');document.querySelector('#login').remove();window.calls=[];api=async(a,d)=>{calls.push(d);return {answer:'Prova AI'}};executorSession={};localExecutor=async(a,d)=>{calls.push(d);return {result:{content:'eval(text)',sha256:'HASH'}}}}".replace('HASH', hashlib.sha256(b'eval(text)').hexdigest()))
+    for width in [1280, 320, 390]:
+        p.set_viewport_size({'width':width, 'height':820})
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert p.locator('#toolsMenu').is_hidden()
+        p.click('#menuToggle')
+        groups = p.locator('#toolsMenu > details > summary')
+        assert groups.count() == 6
+        for group in groups.all():
+            group.click()
+            assert p.locator('#toolsMenu > details[open]').count() == 1
+        p.keyboard.press('Escape')
+        assert p.locator('#toolsMenu').is_hidden()
+        p.click('#themeSwitch')
+        assert p.evaluate("localStorage.getItem('stefano.theme') === document.documentElement.dataset.theme")
+    p.click('#menuToggle')
+    p.click('#cyberOpen')
+    assert p.locator('#toolsMenu').is_hidden()
+    tab = lambda i: p.locator('#cyber nav button').nth(i).click()
+    for i in [1, 0, 1, 0, 0, 1, 0, 1]:
+        p.locator('#options button').nth(i).click()
+    assert 'completato' in p.inner_text('#step')
+    tab(1)
+    p.click('#offline')
+    assert 'Ripasso locale' in p.inner_text('#answer') and not p.evaluate('calls')
+    p.click('#ask')
+    assert 'Prova AI' in p.inner_text('#answer')
+    tab(2)
+    for i in [0, 1, 2]:
+        p.select_option('#policy', index=i)
+        p.click('#run')
+        p.wait_for_selector('#run:enabled')
+        assert ('Ottimo' in p.inner_text('#result')) == (i == 1)
+    for idx, choice in [(1, 1), (2, 2)]:
+        p.select_option('#exercise', index=idx)
+        p.select_option('#choice', index=choice)
+        p.click('#run')
+        p.wait_for_selector('#run:enabled')
+        assert 'Ottimo' in p.inner_text('#result')
+    tab(3)
+    p.fill('#scope', 'PC')
+    for s in p.locator('#cyber section:visible select').all():
+        s.select_option('no')
+    p.check('#allow')
+    p.click('#evaluate')
+    assert 'Rilievi · 6' in p.inner_text('#report')
+    tab(4)
+    p.fill('#path', 'test.js')
+    p.click('#read')
+    assert len(p.evaluate('calls')) == 1
+    p.check('#permit')
+    p.click('#read')
+    p.wait_for_selector('#report:visible')
+    assert p.evaluate('calls') == [{'topic': 7, 'question': 0}, {'action': {'tool': 'files.read', 'path': 'test.js'}}]
+    assert 'Riga 1' in p.inner_text('#report')
+    with p.expect_download() as dl:
+        p.click('#save')
+    print(dl.value.suggested_filename)
+    assert p.locator('#historyList option').count() == 2
+    p.select_option('#historyList', index=1)
+    p.context.add_init_script('window.print=()=>{}')
+    with p.expect_popup() as popup:
+        p.click('#printReport')
+    page = popup.value
+    print(page.title())
+    assert 'Rilievi · 6' in page.inner_text('body') and 'test.js' not in page.inner_text('body')
+    assert page.pdf().startswith(b'%PDF')
+    p.click('#clearReports')
+    assert p.locator('#save').is_hidden()
+    tab(1)
+    p.evaluate("()=>{api=async()=>{throw Error()}}")
+    p.click('#ask')
+    assert 'Tutor AI non disponibile' in p.inner_text('#answer')
+    assert 'serratura' in p.inner_text('#answer')

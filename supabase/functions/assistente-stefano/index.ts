@@ -2506,6 +2506,19 @@ Deno.serve(async(req)=>{
     if(!APP_PASSWORD||body.password!==APP_PASSWORD)return json({error:"Non autorizzato"},401);
     const action=body.action;
 
+    if(action==="cyber_tutor"){
+      const topics=["messaggi ingannevoli","accessi sicuri","aggiornamenti","copie di sicurezza","privacy delle app","condivisione dei file","dispositivi smarriti","recupero di un account"];
+      const questions=["Spiegamelo con una similitudine","Fammi un esempio quotidiano","Quali errori posso evitare?"];
+      const {topic,question}=body;
+      if(!Number.isInteger(topic)||!Number.isInteger(question)||!topics[topic]||!questions[question])
+        return json({error:"Scegli una domanda del corso."},400);
+      const answer=await callModel([
+        {role:"system",content:"Sei Stefano, tutor di sicurezza digitale. Rispondi in italiano semplice, massimo 100 parole. Solo consigli difensivi per principianti, senza codice, comandi o link."},
+        {role:"user",content:topics[topic]+". "+questions[question]}
+      ],0.2,500);
+      return json({answer});
+    }
+
     if(action==="history")return json({messages:await getHistory(100)});
     if(action==="memories")return json({memories:await getMemories(100)});
     if(action==="strategies")return json({strategies:await getStrategies(100)});
