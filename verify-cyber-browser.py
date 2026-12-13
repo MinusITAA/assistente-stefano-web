@@ -82,6 +82,7 @@ with sync_playwright() as pw:
     print(page.title())
     assert 'Rilievi · 6' in page.inner_text('body') and 'test.js' not in page.inner_text('body')
     assert page.pdf().startswith(b'%PDF')
+    page.close()
     p.click('#clearReports')
     assert p.locator('#save').is_hidden()
     tab(1)
@@ -116,6 +117,24 @@ with sync_playwright() as pw:
     assert 'Impronte diverse' in p.inner_text('#report')
     assert hashlib.sha256(b'abc').hexdigest() in p.inner_text('#report')
     tab(7)
+    p.click('#directPC')
+    assert 'Conferma' in p.inner_text('#directMsg')
+    p.check('#directConsent')
+    p.click('#directPC')
+    assert 'Collega' in p.inner_text('#directMsg')
+    p.evaluate("""()=>{executorSession={pcCheck:true,expires:Date.now()+60000};
+      localExecutor=async(route,body)=>{
+       calls.push([route,body]);
+       return {result:{schema:'stefano-pc-1',at:'2026-01-01T10:00:00Z',realtime:true,signatureDays:2,firewall:3,critical:0,errors:1}};
+      }}""")
+    p.check('#directConsent')
+    p.click('#directPC')
+    p.wait_for_selector('#report:visible')
+    assert 'Esecutore locale abbinato' in p.inner_text('#report')
+    assert p.evaluate('calls.at(-1)')==['/pc-check',{'authorized':True}]
+    tab(7)
+    assert not p.is_checked('#directConsent')
+    p.get_by_text('Importa un riepilogo JSON già disponibile').click()
     select_file('#pcInput', b'{"schema":"stefano-pc-1","at":"2026-01-01T10:00:00Z","realtime":true,"firewall":2,"signatureDays":1,"critical":1,"errors":null}')
     p.check('#pcOK')
     p.click('#pcRun')

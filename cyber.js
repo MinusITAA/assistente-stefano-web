@@ -141,13 +141,17 @@ ${checks.map(([q])=>'<label>'+q+'<select><option value="">Scegli…</option><opt
 <label><input type="checkbox" id="fileConsent"> Sono autorizzato a leggere questi file e, per il confronto, ho scelto due file distinti.</label>
 <button id="compareFiles">Verifica integrità</button><output id="compareStatus"></output></section>
 <section><h3>Controllo PC Windows</h3>
-<p>Usa solo PC autorizzati. Lo script legge Defender, i tre profili firewall e il numero di errori ed eventi critici delle ultime 24 ore. Non modifica le impostazioni.</p>
-<ol><li><a class="dl" href="Controllo-Stefano.zip" download>Scarica il controllo Windows (ZIP)</a></li>
-<li>Fai clic destro sullo ZIP e scegli “Estrai tutto” in una cartella locale privata. Dopo aver verificato i file, apri Avvia-Controllo.cmd con doppio clic. Se Windows lo blocca, rivolgiti al responsabile del PC.</li>
-<li>Scrivi SI se autorizzato. Scegli qui il file JSON creato nella stessa cartella.</li></ol>
+<p>Controlla Defender, firewall ed eventi di sistema delle ultime 24 ore. Solo il riepilogo arriva alla scheda. Nessun caricamento su Supabase.</p>
+<details><summary>Primo avvio o aggiornamento</summary>
+<ol><li>Chiudi la vecchia versione. Serve Node.js 22 o successivo.</li>
+<li><a class="dl" href="assistente-stefano-executor.zip?v=015" download>Scarica esecutore 0.1.5</a> e scegli “Estrai tutto” in una nuova cartella privata.</li>
+<li>Apri Start-Executor.cmd. Nel menu File ed esecutore → Esecutore locale inserisci il codice e scegli Collega esecutore. Torna qui.</li></ol></details>
+<label><input id="directConsent" type="checkbox"> Sono autorizzato a verificare il PC abbinato.</label>
+<button id="directPC">Analizza il mio PC</button><output id="directMsg"></output>
+<details><summary>Importa un riepilogo JSON già disponibile</summary>
 <label>Riepilogo locale (max 8 KiB)<input type="file" id="pcInput" accept=".json"></label>
 <label><input id="pcOK" type="checkbox"> Sono autorizzato a leggere questo riepilogo.</label>
-<button id="pcRun">Analizza riepilogo</button><output id="pcMsg"></output></section>
+<button id="pcRun">Analizza riepilogo</button><output id="pcMsg"></output></details></section>
 <section><h3>Modifiche ai file</h3>
 <p>Scegli un file fidato e registra la sua impronta in questa scheda. Seleziona di nuovo il file per controllarlo dopo una modifica. Controllo manuale fino a 32 MiB. Il riferimento si perde ricaricando la pagina.</p>
 <label>File da seguire<input type="file" id="watchInput"></label>
@@ -420,6 +424,36 @@ function localCheck(prefix,max,run){
  };
  return ()=>{reset();input.value='';};
 }
+let pcRequest=0;
+dialog.addEventListener('close',()=>{
+ pcRequest++;
+ get('directConsent').checked=false;
+ get('directMsg').textContent='';
+});
+get('directPC').onclick=async()=>{
+ const status=get('directMsg'),consent=get('directConsent');
+ if(!consent.checked){status.textContent='Conferma prima l’autorizzazione.';return;}
+ consent.checked=false;
+ const session=executorSession;
+ if(!session?.pcCheck||session.expires<=Date.now()){
+  status.textContent='Collega l’esecutore Windows 0.1.5. Apri Primo avvio o aggiornamento per le istruzioni.';
+  return;
+ }
+ const current=++pcRequest;
+ get('directPC').disabled=consent.disabled=true;
+ status.textContent='Nella finestra dell’esecutore scrivi SI e premi Invio entro 45 secondi. Attendi il rapporto.';
+ try{
+  const {result}=await localExecutor('/pc-check',{authorized:true});
+  if(current!==pcRequest||!dialog.open)return;
+  if(session!==executorSession||session.expires<=Date.now())throw Error();
+  const args=pcReport(result);
+  args[1]=args[1].replace('Dati importati, origine non certificata.','Esecutore locale abbinato.');
+  status.textContent='';
+  publish(...args);
+ }catch{
+  if(current===pcRequest)status.textContent='Controllo interrotto. Verifica il collegamento e la conferma nella finestra locale. Lascia attive le protezioni di Windows.';
+ }finally{get('directPC').disabled=consent.disabled=false;}
+};
 localCheck('pc',8192,async file=>{
  const result=pcReport(JSON.parse(await file.text()));
  return ()=>publish(...result);

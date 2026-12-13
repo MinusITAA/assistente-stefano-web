@@ -25,7 +25,9 @@ Scegli **Verifica file** e seleziona due file distinti, oppure un download e la 
 
 ## Controllo PC e modifiche ai file
 
-In **Controllo PC** scarica Controllo-Stefano.zip, scegli Estrai tutto e apri Avvia-Controllo.cmd solo sul PC autorizzato, senza privilegi aggiuntivi. Se la politica di Windows impedisce l’avvio, non modificarla. Lo script è separato dall’esecutore e scrive un nuovo JSON nella propria cartella. Evita cartelle condivise o sincronizzate. Il riepilogo resta sul disco finché lo elimini. Importalo nella scheda per ottenere il rapporto. Non servono Supabase o il collegamento dell’esecutore.
+In **Controllo PC** apri Primo avvio o aggiornamento. Scarica l’esecutore 0.1.5, estrailo in una nuova cartella privata e avvia Start-Executor.cmd con Node.js 22 o successivo. Abbina il codice dal menu File ed esecutore → Esecutore locale (porta 8788). L’abbinamento abilita anche le normali funzioni dell’esecutore nella cartella dedicata. Per il solo controllo PC puoi togliere la spunta a “Usa esecutore per questa richiesta”.
+
+Torna in Controllo PC, conferma l’autorizzazione e premi **Analizza il mio PC**. Nella finestra locale scrivi SI entro 45 secondi e premi Invio. Il rapporto si apre nel browser. Puoi scollegare l’esecutore e chiuderlo con Ctrl+C. Puoi ancora importare un vecchio JSON nella sezione dedicata.
 
 Il rapporto segnala dati più vecchi di 24 ore, definizioni più vecchie di sette giorni e profili firewall inattivi. Le soglie sono indicative. Gli eventi di sistema sono conteggiati nelle 24 ore precedenti alla raccolta. Oltre 1000 eventi o in caso di errore di accesso i conteggi risultano indisponibili. Il JSON non è firmato. Usare solo riepiloghi generati personalmente.
 

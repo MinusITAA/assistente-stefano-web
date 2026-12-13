@@ -39,3 +39,7 @@ Limiti del collaudo: l'ambiente Codex corrente impedisce connessioni al socket l
 
 Fonti implementative: https://playwright.dev/docs/api/class-browsercontext e https://supabase.com/docs/guides/functions/secrets.
 
+
+## Controllo PC 0.1.5
+
+Dopo l’abbinamento, il pulsante Analizza il mio PC usa un endpoint separato /pc-check, escluso dalle azioni del modello. Ogni verifica richiede la conferma SI nel terminale entro 45 secondi. Il processo locale usa comandi fissi di Windows PowerShell per leggere Defender, profili firewall e conteggi del registro Sistema. Non carica il vecchio script .ps1, non modifica criteri e non richiede privilegi aggiuntivi. Se le regole del PC impediscono la lettura, lasciale attive. I dati mancanti sono indicati nel rapporto. Nessun JSON da trasferire, nessun invio al servizio AI.
