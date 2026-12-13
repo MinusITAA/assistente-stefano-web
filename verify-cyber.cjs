@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {audit,assess,report}=require('./cyber.js');
+assert.throws(()=>audit(' '));
+assert.throws(()=>audit('x'.repeat(100001)));
+assert.deepEqual(audit('element.textContent = text'),[]);
+const rows=audit('const password="example";\nconsole.log(password);\nx.innerHTML = text;\neval(text)');
+assert.equal(rows.length,4);
+const text=report('Test','Controllo',rows);
+assert.ok(text.includes('Riga 4')&&!text.includes('example'));
+assert.throws(()=>assess(['si','','no']));
+assert.deepEqual(assess(['si','si','si']),[]);
+assert.deepEqual(assess(['no','si','incerto']).map(r=>r[0]),['Alta','Da verificare']);
+console.log('Verifiche di sicurezza completate');
