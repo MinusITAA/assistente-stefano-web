@@ -37,3 +37,18 @@ if(process.platform==='win32'){
  if ($errors.Count -gt 0) {throw $errors[0]}`;
  require('node:child_process').execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',command],{cwd:__dirname});
 }
+if(process.platform==='win32'){
+ const command=`$ErrorActionPreference='Stop'
+ Add-Type -AssemblyName System.IO.Compression.FileSystem
+ $archive=[IO.Compression.ZipFile]::OpenRead((Resolve-Path './Controllo-Stefano.zip').Path)
+ try {
+   if ($archive.Entries.Count -ne 2) {throw 'Archivio inatteso'}
+   foreach($name in 'Avvia-Controllo.cmd','Controllo-Stefano.ps1'){
+     $stream=$archive.GetEntry($name).Open()
+     try {
+       if ((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath $name).Hash){throw 'File diverso'}
+     } finally {$stream.Dispose()}
+   }
+ } finally {$archive.Dispose()}`;
+ require('node:child_process').execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',command],{cwd:__dirname});
+}

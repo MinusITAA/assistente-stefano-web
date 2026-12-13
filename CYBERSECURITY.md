@@ -25,7 +25,7 @@ Scegli **Verifica file** e seleziona due file distinti, oppure un download e la 
 
 ## Controllo PC e modifiche ai file
 
-In **Controllo PC** scarica Controllo-Stefano.ps1 ed eseguilo solo sul PC autorizzato, senza privilegi aggiuntivi. Se la politica di Windows impedisce l’avvio, non modificarla. Lo script è separato dall’esecutore e scrive un nuovo JSON nella propria cartella. Evita cartelle condivise o sincronizzate. Il riepilogo resta sul disco finché lo elimini. Importalo nella scheda per ottenere il rapporto. Non servono Supabase o il collegamento dell’esecutore.
+In **Controllo PC** scarica Controllo-Stefano.zip, scegli Estrai tutto e apri Avvia-Controllo.cmd solo sul PC autorizzato, senza privilegi aggiuntivi. Se la politica di Windows impedisce l’avvio, non modificarla. Lo script è separato dall’esecutore e scrive un nuovo JSON nella propria cartella. Evita cartelle condivise o sincronizzate. Il riepilogo resta sul disco finché lo elimini. Importalo nella scheda per ottenere il rapporto. Non servono Supabase o il collegamento dell’esecutore.
 
 Il rapporto segnala dati più vecchi di 24 ore, definizioni più vecchie di sette giorni e profili firewall inattivi. Le soglie sono indicative. Gli eventi di sistema sono conteggiati nelle 24 ore precedenti alla raccolta. Oltre 1000 eventi o in caso di errore di accesso i conteggi risultano indisponibili. Il JSON non è firmato. Usare solo riepiloghi generati personalmente.
 

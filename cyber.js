@@ -142,8 +142,8 @@ ${checks.map(([q])=>'<label>'+q+'<select><option value="">Scegli…</option><opt
 <button id="compareFiles">Verifica integrità</button><output id="compareStatus"></output></section>
 <section><h3>Controllo PC Windows</h3>
 <p>Usa solo PC autorizzati. Lo script legge Defender, i tre profili firewall e il numero di errori ed eventi critici delle ultime 24 ore. Non modifica le impostazioni.</p>
-<ol><li><a class="dl" href="Controllo-Stefano.ps1" download>Scarica il controllo Windows</a></li>
-<li>Salva lo script in una cartella locale privata. Dopo averlo verificato, fai clic destro e scegli “Esegui con PowerShell”. Se Windows lo blocca, rivolgiti al responsabile del PC.</li>
+<ol><li><a class="dl" href="Controllo-Stefano.zip" download>Scarica il controllo Windows (ZIP)</a></li>
+<li>Fai clic destro sullo ZIP e scegli “Estrai tutto” in una cartella locale privata. Dopo aver verificato i file, apri Avvia-Controllo.cmd con doppio clic. Se Windows lo blocca, rivolgiti al responsabile del PC.</li>
 <li>Scrivi SI se autorizzato. Scegli qui il file JSON creato nella stessa cartella.</li></ol>
 <label>Riepilogo locale (max 8 KiB)<input type="file" id="pcInput" accept=".json"></label>
 <label><input id="pcOK" type="checkbox"> Sono autorizzato a leggere questo riepilogo.</label>
