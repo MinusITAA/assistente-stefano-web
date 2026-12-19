@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # same pinned action as regression
@@ -27,15 +27,17 @@ jobs:
           package-manager-cache: false
       - name: Test campaign math and validation
         run: node clipping-studio/tests-core.cjs
-      - name: Install local test dependencies
+      - name: Install FFmpeg
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg python3-venv
-          python3 -m venv .ci-venv
-          .ci-venv/bin/python -m pip install playwright==1.51.1
-          .ci-venv/bin/python -m playwright install --with-deps chromium
       - name: Check renderer and API with synthetic video
-        run: .ci-venv/bin/python clipping-studio/test_server.py
+        run: python3 clipping-studio/test_server.py
+      - name: Install browser test dependencies
+        run: |
+          python3 -m venv .ci-venv
+          .ci-venv/bin/python -m pip install playwright==1.66.1
+          .ci-venv/bin/python -m playwright install --with-deps chromium
       - name: Browser smoke test
         run: .ci-venv/bin/python clipping-studio/test_browser.py
       - name: Verify the downloadable ZIP
