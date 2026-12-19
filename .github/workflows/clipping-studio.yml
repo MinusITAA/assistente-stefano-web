@@ -1,0 +1,42 @@
+name: Clipping Studio tests
+on:
+  pull_request:
+    paths:
+      - 'clipping-studio/**'
+      - 'clipping-studio.zip'
+      - '.github/workflows/clipping-studio.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'clipping-studio/**'
+      - 'clipping-studio.zip'
+      - '.github/workflows/clipping-studio.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # same pinned action as regression
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test campaign math and validation
+        run: node clipping-studio/tests-core.cjs
+      - name: Install local test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg python3-venv
+          python3 -m venv .ci-venv
+          .ci-venv/bin/python -m pip install playwright==1.51.1
+          .ci-venv/bin/python -m playwright install --with-deps chromium
+      - name: Check renderer and API with synthetic video
+        run: .ci-venv/bin/python clipping-studio/test_server.py
+      - name: Browser smoke test
+        run: .ci-venv/bin/python clipping-studio/test_browser.py
+      - name: Verify the downloadable ZIP
+        run: python3 -m zipfile -t clipping-studio.zip
