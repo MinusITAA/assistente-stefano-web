@@ -5,6 +5,7 @@ import argparse, importlib.util, json, math, mimetypes, os, re, secrets, shutil,
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+import youtube_client as yt
 
 ROOT = Path(__file__).resolve().parent
 MAX_UPLOAD = 1024**3
@@ -181,8 +182,8 @@ def set_job(job_id, **kwargs):
     with LOCK: JOBS[job_id].update(kwargs)
 
 
-def start_job(fn,payload):
-    source_data(payload.get('source_id'))
+def start_job(fn,payload,validate_source=True):
+    if validate_source: source_data(payload.get('source_id'))
     if not BUSY.acquire(blocking=False): raise ValueError('C’è già un’elaborazione in corso.')
     job_id=uuid.uuid4().hex
     with LOCK: JOBS[job_id]={'status':'running','progress':'Preparazione'}
@@ -193,8 +194,40 @@ def start_job(fn,payload):
     threading.Thread(target=work,daemon=True).start(); return job_id
 
 
+def exported_clip(payload):
+    job=payload.get('renderJob'); idx=payload.get('clipIndex')
+    if not isinstance(job,str) or not ID_RE.fullmatch(job) or type(idx) is not int or not 1<=idx<=8: raise ValueError('Clip esportata non valida.')
+    folder=DATA/'outputs'/job; manifest=folder/'manifest.json'; target=folder/f'clip-{idx:02}.mp4'
+    if not manifest.is_file() or not target.is_file(): raise ValueError('Esporta prima il video nel motore locale.')
+    data=json.loads(manifest.read_text(encoding='utf-8'))
+    if not any(c.get('filename')==target.name for c in data.get('clips',[])):raise ValueError('Clip non presente nel manifesto di esportazione.')
+    return target
+
+
+def youtube_upload_job(job_id,payload):
+    target=exported_clip(payload)
+    if not yt.connection_info(DATA)['configured']:raise ValueError('Collega il tuo canale YouTube.')
+    record,info=yt.reserve_upload(DATA,target,payload)
+    return yt.upload(DATA,target,record['id'],info,lambda p:set_job(job_id,progress=p))
+
+
+def youtube_action(action,payload):
+    # Keep errors from Google SDK (including request details) out of local logs/API responses.
+    if action=='channel':
+        if not yt.connection_info(DATA)['configured']: raise ValueError('Avvia Connetti-YouTube.cmd e autorizza il canale.')
+        try:return yt.channel(DATA)
+        except Exception:raise ValueError('Impossibile verificare il canale. Controlla rete, consenso e YouTube Data API v3.') from None
+    if action=='sync':
+        try:return {'videos':yt.stats(DATA,payload.get('ids'))}
+        except Exception:raise ValueError('Sincronizzazione non riuscita. Verifica il canale e la connessione.') from None
+    if action=='disconnect':
+        if BUSY.locked():raise ValueError('Attendi il completamento dell’elaborazione.')
+        return yt.disconnect(DATA)
+    raise ValueError('Azione sconosciuta.')
+
+
 class Handler(BaseHTTPRequestHandler):
-    server_version='ClippingStudio/0.1.0'
+    server_version='ClippingStudio/0.2.0'
     def valid(self):
         host=self.headers.get('Host',''); expected=f'127.0.0.1:{self.server.server_port}'
         return host==expected and self.headers.get('Origin',f'http://{expected}')==f'http://{expected}' and self.headers.get('Sec-Fetch-Site','same-origin') in ('same-origin','none')
@@ -231,7 +264,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.valid() and not navigation: return self.json(403,{'error':'Origine non consentita.'})
         if p in STATIC:
             name=STATIC[p]; return self.send_file(ROOT/name,{'html':'text/html; charset=utf-8','css':'text/css; charset=utf-8','js':'application/javascript; charset=utf-8'}[name.rsplit('.',1)[1]])
-        if p=='/api/info': return self.json(200,{'token':TOKEN,'ffmpeg':bool(shutil.which('ffmpeg') and shutil.which('ffprobe')),'whisper':importlib.util.find_spec('faster_whisper') is not None,'version':'0.1.0'})
+        if p=='/api/info': return self.json(200,{'token':TOKEN,'ffmpeg':bool(shutil.which('ffmpeg') and shutil.which('ffprobe')),'whisper':importlib.util.find_spec('faster_whisper') is not None,'version':'0.2.0'})
+        if p=='/api/youtube/state': return self.json(200,{**yt.connection_info(DATA),'uploads':yt.ledger(DATA)})
         m=re.fullmatch(r'/api/jobs/([0-9a-f]{32})',p)
         if m:
             with LOCK: result=dict(JOBS.get(m[1],{}))
@@ -264,6 +298,11 @@ class Handler(BaseHTTPRequestHandler):
             if not 0<size<=MAX_JSON: raise ValueError('Richiesta non valida.')
             payload=json.loads(self.rfile.read(size))
             if not isinstance(payload,dict): raise ValueError('Richiesta non valida.')
+            if p=='/api/youtube/upload':
+                exported_clip(payload);yt.prepare_payload(payload)
+                return self.json(202,{'job_id':start_job(youtube_upload_job,payload,validate_source=False)})
+            if p in ('/api/youtube/channel','/api/youtube/sync','/api/youtube/disconnect'):
+                return self.json(200,youtube_action(p.rsplit('/',1)[1],payload))
             if p=='/api/transcribe': return self.json(202,{'job_id':start_job(transcribe_job,payload)})
             if p=='/api/render':
                 _,meta=source_data(payload.get('source_id')); sanitize_clips(payload,meta['duration']); validate_segments(payload.get('segments',[]),meta['duration'])

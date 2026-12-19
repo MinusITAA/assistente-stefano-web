@@ -4,12 +4,14 @@ on:
     paths:
       - 'clipping-studio/**'
       - 'clipping-studio.zip'
+      - 'clipping-bridge.js'
       - '.github/workflows/clipping-studio.yml'
   push:
     branches: [main]
     paths:
       - 'clipping-studio/**'
       - 'clipping-studio.zip'
+      - 'clipping-bridge.js'
       - '.github/workflows/clipping-studio.yml'
 permissions:
   contents: read
@@ -27,6 +29,10 @@ jobs:
           package-manager-cache: false
       - name: Test campaign math and validation
         run: node clipping-studio/tests-core.cjs
+      - name: Test research bridge and official YouTube adapter (mocked)
+        run: |
+          node clipping-studio/test-bridge.cjs
+          python3 clipping-studio/test_youtube.py
       - name: Install FFmpeg
         run: |
           sudo apt-get update
