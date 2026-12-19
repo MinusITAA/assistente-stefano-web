@@ -8,7 +8,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def request(path,body=None,headers=None):
         with urllib.request.urlopen(urllib.request.Request(base+path,data=body,headers=headers or {}),timeout=120) as r: return r.read()
     try:
-        info=json.loads(request('/api/info')); assert info['ffmpeg']; auth={'X-Studio-Token':info['token'],'X-Authorized-Source':'yes'}
+        info=json.loads(request('/api/info')); assert info['ffmpeg'] and info['version']=='0.2.0'; state=json.loads(request('/api/youtube/state'));assert state['configured'] is False; auth={'X-Studio-Token':info['token'],'X-Authorized-Source':'yes'}
         try: request('/api/source',src.read_bytes(),{'X-Authorized-Source':'yes'}); assert False
         except urllib.error.HTTPError as e: assert e.code==403
         try: request('/api/info',headers={'Origin':'https://external.example'}); assert False
@@ -30,6 +30,8 @@ with tempfile.TemporaryDirectory() as tmp:
         # Invalid bounds must be rejected before rendering.
         payload['clips'][0]['end']=100
         try: request('/api/render',json.dumps(payload).encode(),{'X-Studio-Token':info['token']}); assert False
+        except urllib.error.HTTPError as e: assert e.code==400
+        try: request('/api/youtube/upload',json.dumps({'renderJob':'../../wrong','clipIndex':1}).encode(),{'X-Studio-Token':info['token']}); assert False
         except urllib.error.HTTPError as e: assert e.code==400
         print('PASS: upload, autorizzazione, 2 clip FFmpeg, 1080x1920, audio, range, ZIP, limiti')
     finally: http.shutdown(); http.server_close()

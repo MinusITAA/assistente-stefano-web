@@ -216,6 +216,7 @@ input,textarea,select{background:var(--p);color:var(--t);border:1px solid var(--
 <script src="executor-lab.js?v=2.18"></script>
 <script src="learning-evidence.js?v=20261105.1"></script>
 <script src="learning-memory-ui.js?v=20261105.1"></script>
+<script src="clipping-bridge.js?v=0.2.0"></script>
 <script>
 const endpoint="https://tljicllyygtjhdrrcwcl.supabase.co/functions/v1/assistente-stefano";
 localStorage.removeItem('assistente_pw');
@@ -1775,6 +1776,8 @@ function safeBind(id,event,handler){
 
 function bindUI(){
   safeBind('btnLogin','click',login);
+  const clippingBridge=StefanoClippingBridge.create({api,loggedIn:()=>Boolean(password),status:setStatus});
+  safeBind('clippingStudioOpen','click',()=>clippingBridge.open());
   safeBind('btnNewProject','click',newProject);
   safeBind('btnTasks','click',showTasks);
   safeBind('btnNewTask','click',newTask);
